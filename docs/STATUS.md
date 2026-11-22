@@ -8,16 +8,16 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 - Setting up the Claude Code environment, one increment at a time.
 - Increment 1 (repository, CLAUDE.md, STATUS.md, line endings): approved by the user.
+- Increment 2 (settings and permissions): approved by the user. Tested on Windows, not yet on Ubuntu.
 - A reference design was compared and kept in `docs/environment.md`. The current design stays.
 
 ## Next
 
-1. Increment 2: settings and permissions, including starting in Plan mode
-2. Increment 3: `research-brief` and `requirement` skills
-3. Increment 4: `adr` skill and `decision-challenger` agent
-4. Increment 5: `protect-records` hook with tests
-5. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
-6. Increment 7: CI checks
+1. Increment 3: `research-brief` and `requirement` skills
+2. Increment 4: `adr` skill and `decision-challenger` agent
+3. Increment 5: `protect-records` hook with tests
+4. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
+5. Increment 7: CI checks
 
 After increment 3, project work can start with RN-001 (what the current kit provides) and RN-002 (ground truth for the tip position).
 
@@ -27,11 +27,14 @@ After increment 3, project work can start with RN-001 (what the current kit prov
 - How to obtain ground truth for the tip position (RN-002, biggest technical risk)
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
+- Where to record third-party software (decide when the first dependency is added)
 
 ## To check on Ubuntu
 
+Steps are in `docs/environment.md` under "Set up each machine".
+
 - Whether the sandbox starts, and whether the camera is visible inside it
-- That hooks behave the same as on Windows
+- That permission rules and hooks behave the same as on Windows
 
 ## Trials and reviews
 

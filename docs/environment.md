@@ -149,6 +149,43 @@ flowchart LR
     class RN,HAZ,REQ,ADR,IF,MP,REC record
 ```
 
+## Permissions
+
+`.claude/settings.json` applies on every machine.
+
+- **Denied:** reading secrets, force-pushing, and bypass mode.
+- **Always asks first:** commits, pushes, merges, package installs, and shells started inside another shell.
+- **Starts in Plan mode** in the terminal. VS Code needs the setting below.
+
+Every shell rule exists twice, for Bash and for PowerShell, because some Windows sessions offer only PowerShell. Keep both when adding a rule.
+
+Permissions are not a hard boundary. Known gaps, confirmed by test on Windows with Claude Code 2.1.309:
+
+- A program can read a denied file, for example a Node or Python script.
+- A script file can run a command that would otherwise ask, such as `git commit`.
+
+On Ubuntu, the sandbox should cover the first gap for shell commands. This is not tested yet. CI, branch protection and review are the final gate.
+
+## Set up each machine
+
+These steps cannot be shared through git.
+
+All machines:
+
+1. Set your own git name and email, then check with `git var GIT_AUTHOR_IDENT`.
+2. In VS Code user settings, set `"claudeCode.initialPermissionMode": "plan"`. The extension does not read the project setting.
+3. Open a new session and run `/permissions` to see the rules.
+
+Ubuntu only:
+
+1. Install the sandbox packages: `sudo apt-get install bubblewrap socat`
+2. In `~/.claude/settings.json`, set `"sandbox": { "failIfUnavailable": true }`, so Claude Code refuses to start without the sandbox. Never put this in the shared file, because it would stop Claude Code from starting on Windows.
+3. Run `/sandbox` to check that it is active.
+4. Ask Claude to run `touch ~/sandbox-probe`. It should fail with a read-only error.
+5. Check whether the camera is visible to a sandboxed command. Record the result in `docs/STATUS.md`.
+
+On Windows, Claude Code warns at startup that the sandbox is off. This is expected.
+
 ## Reference design, not adopted
 
 Kept for future reference (2026-11-23). The user compared this design with ours and chose to keep ours. Redrawn from a picture, so its gate definitions are not known.
