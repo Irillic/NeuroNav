@@ -1,0 +1,39 @@
+# Status
+
+Last updated: 2026-11-23
+
+Keep this file under 60 lines. It loads in every session. Move detail to the record it belongs to.
+
+## Now
+
+- Setting up the Claude Code environment, one increment at a time.
+- Increment 1 (repository, CLAUDE.md, STATUS.md, line endings): approved by the user.
+- A reference design was compared and kept in `docs/environment.md`. The current design stays.
+
+## Next
+
+1. Increment 2: settings and permissions, including starting in Plan mode
+2. Increment 3: `research-brief` and `requirement` skills
+3. Increment 4: `adr` skill and `decision-challenger` agent
+4. Increment 5: `protect-records` hook with tests
+5. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
+6. Increment 7: CI checks
+
+After increment 3, project work can start with RN-001 (what the current kit provides) and RN-002 (ground truth for the tip position).
+
+## Open questions
+
+- Camera and pen models (needed for RN-001)
+- How to obtain ground truth for the tip position (RN-002, biggest technical risk)
+- GitHub repository to connect to
+- Whether CI can reach physical hardware (ask the hardware and V&V teams)
+
+## To check on Ubuntu
+
+- Whether the sandbox starts, and whether the camera is visible inside it
+- That hooks behave the same as on Windows
+
+## Trials and reviews
+
+- Memory: built-in memory plus git files. Record each time they fall short here; about three failures trigger an isolated claude-mem trial.
+- Environment review due two weeks after increment 7.

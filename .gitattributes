@@ -1,0 +1,14 @@
+# Same line endings on Ubuntu and Windows, whatever core.autocrlf is set to.
+# Scripts with CRLF endings fail on Ubuntu.
+* text=auto eol=lf
+
+# Windows-only scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never convert these
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.zip binary

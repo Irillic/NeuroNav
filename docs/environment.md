@@ -1,0 +1,198 @@
+# Environment architecture
+
+The approved design of the Claude Code environment. `docs/STATUS.md` says which parts are built.
+
+## How it fits together
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 460, "nodeSpacing": 40, "rankSpacing": 55}}}%%
+flowchart TB
+    YOU(["<b>YOU</b><br/>give a task or start a skill"])
+    LOAD["<b>Loaded every session</b><br/>CLAUDE.md: universal rules, document map<br/>docs/STATUS.md: current state, next steps<br/>Auto memory index: preferences, this machine only<br/>Skill descriptions: names and when to use them"]
+    SKILLS["<b>Skills: how each task is done</b><br/>research-brief, requirement<br/>Started only by you: adr, module-plan, handoff"]
+    LATER["<b>Added later, only when needed</b><br/>verify-tracking skill, format-and-test hook<br/>Language plugin, MCP server, shared plugin<br/>claude-mem, as an isolated trial"]
+    CLAUDE["<b>CLAUDE CODE SESSION</b><br/>VS Code, starts in plan mode<br/>Built in: Explore, Plan mode, /verify, /security-review"]
+    GUARD["<b>Local safety</b><br/>Permissions: every tool call<br/>Sandbox: shell commands, Ubuntu only<br/>protect-records hook: file edits"]
+    REPO["<b>Git repository: source of truth</b><br/>docs/: research, requirements, ADRs, interfaces, risk, STATUS<br/>modules/ and tests: after the first stack ADR<br/>spikes/: disposable experiments<br/>data/: manifests only, recordings stored elsewhere"]
+    CHECK["<b>Independent checks: findings only</b><br/>decision-challenger: ADRs and plans<br/>conformance-reviewer: changes against requirements<br/>/code-review, built in: bugs"]
+    GATE["<b>GitHub: final gate</b><br/>CI: traceability, protected records, tests,<br/>replay metrics, build ID and checksum<br/>Branch protection"]
+    DECIDE(["<b>YOU DECIDE</b><br/>approve the ADR, approve the plan, merge the PR"])
+
+    YOU -->|"task"| CLAUDE
+    LOAD -->|"context"| CLAUDE
+    SKILLS -->|"procedure, when used"| CLAUDE
+    LATER -.-> CLAUDE
+    CLAUDE -->|"every action"| GUARD
+    GUARD -->|"allowed changes only"| REPO
+    REPO -.->|"read when needed"| CLAUDE
+    REPO -->|"drafts and changes"| CHECK
+    REPO -->|"pull request"| GATE
+    CHECK -->|"findings"| DECIDE
+    GATE -->|"results"| DECIDE
+    DECIDE -.->|"changes or next task"| YOU
+
+    classDef human fill:#f6c453,stroke:#8a5a00,color:#1f1300,stroke-width:2px
+    classDef claude fill:#5b7fd6,stroke:#27448c,color:#ffffff,stroke-width:2px
+    classDef input fill:#eef2fb,stroke:#5b7fd6,color:#1b2430
+    classDef review fill:#f3ecfa,stroke:#8357b0,color:#1b2430
+    classDef guard fill:#fdecea,stroke:#c0392b,color:#1b2430
+    classDef record fill:#e9f6ec,stroke:#2e8b57,color:#1b2430
+    classDef later fill:#f4f5f7,stroke:#7a8699,color:#1b2430,stroke-dasharray:5 4
+    class YOU,DECIDE human
+    class CLAUDE claude
+    class LOAD,SKILLS input
+    class CHECK review
+    class GUARD,GATE guard
+    class REPO record
+    class LATER later
+```
+
+## How a piece of work moves through it
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420, "nodeSpacing": 40, "rankSpacing": 40}}}%%
+flowchart TB
+    START["<b>Start session</b><br/>CLAUDE.md, STATUS.md and memory load"] --> RB["<b>research-brief</b><br/>evidence note: verified, assumed, recommended"]
+    RB -.->|"try something"| SP["<b>Spike</b><br/>throwaway code in spikes/"]
+    SP -.->|"result"| RB
+    RB --> RQ["<b>requirement</b><br/>ID, rationale, verification method"]
+    RQ --> REV{"Hard to<br/>reverse?"}
+    REV -->|"Yes"| ADR["<b>adr</b>: options and trade-offs<br/>decision-challenger attacks it"]
+    REV -->|"No"| NOTE["Short note"]
+    ADR --> A1{"YOU approve<br/>the ADR?"}
+    A1 -->|"No"| ADR
+    A1 -->|"Yes"| MP["<b>module-plan</b>: scope, interface, tests<br/>decision-challenger attacks it"]
+    NOTE --> MP
+    MP --> A2{"YOU approve<br/>the plan?"}
+    A2 -->|"No"| MP
+    A2 -->|"Yes"| IMP["<b>Implement</b><br/>small steps, with tests"]
+    IMP --> T{"Tests and replay<br/>metrics pass?"}
+    T -->|"No"| IMP
+    T -->|"Yes"| REVW["<b>Review</b><br/>/code-review: bugs<br/>conformance-reviewer: requirements"]
+    REVW -->|"Problems found"| IMP
+    REVW -->|"Clean"| HO["<b>handoff</b><br/>updates STATUS.md on the branch"]
+    HO --> PR["Open pull request with gh"]
+    PR --> CI{"CI passes?"}
+    CI -->|"No"| IMP
+    CI -->|"Yes"| A3{"YOU merge?"}
+    A3 -->|"No"| IMP
+    A3 -->|"Yes"| DONE["<b>Merged, then /clear</b><br/>next session starts from STATUS.md"]
+
+    classDef human fill:#f6c453,stroke:#8a5a00,color:#1f1300,stroke-width:2px
+    classDef auto fill:#fdecea,stroke:#c0392b,color:#1b2430
+    classDef review fill:#f3ecfa,stroke:#8357b0,color:#1b2430
+    classDef step fill:#eef2fb,stroke:#5b7fd6,color:#1b2430
+    classDef done fill:#e9f6ec,stroke:#2e8b57,color:#1b2430
+    class A1,A2,A3 human
+    class T,CI auto
+    class REVW review
+    class START,RB,SP,RQ,REV,NOTE,ADR,MP,IMP,HO,PR step
+    class DONE done
+```
+
+Claude proposes the answer to "Hard to reverse?". The user can overrule it.
+
+## How tracking is checked
+
+```mermaid
+flowchart LR
+    KIT["Camera and pen kit<br/>fixed for now"] --> IFC["Sensor-input interface"]
+    REC["Recorded data<br/>with ground truth"] --> RH["Replay harness"]
+    SIM["Simulated data<br/>later"] -.-> RH
+    RH --> IFC
+    IFC --> TR["Tracker<br/>replaceable algorithm"]
+    TR --> OUT["Tip position"]
+    OUT -->|"replay run"| CMP["Compare with ground truth"]
+    CMP --> MET["Error and latency report"]
+    MET --> LOCAL["Claude checks its own work"]
+    MET --> CI["CI passes or fails"]
+    OUT -->|"live run"| HW["Hardware tests<br/>with the V&V team"]
+
+    classDef hw fill:#f6c453,stroke:#8a5a00,color:#1f1300
+    classDef data fill:#e9f6ec,stroke:#2e8b57,color:#1b2430
+    classDef core fill:#eef2fb,stroke:#5b7fd6,color:#1b2430
+    classDef result fill:#fdecea,stroke:#c0392b,color:#1b2430
+    class KIT,HW hw
+    class REC,SIM,RH data
+    class IFC,TR,OUT core
+    class CMP,MET,LOCAL,CI result
+```
+
+## How records connect
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320, "nodeSpacing": 35, "rankSpacing": 50}}}%%
+flowchart LR
+    RN["<b>RN-001</b><br/>research note"] --> REQ["<b>REQ-001</b><br/>requirement"]
+    HAZ["<b>HAZ-001</b><br/>hazard note"] --> REQ
+    REQ --> ADR["<b>ADR-0001</b><br/>decision"]
+    ADR --> IF["<b>IF-001</b><br/>interface"]
+    IF --> MP["<b>MP-001</b><br/>module plan"]
+    REQ --> MP
+    MP --> CODE["Code<br/>pull request"]
+    REQ --> TEST["Tests and replay runs<br/>tagged with REQ-001"]
+    THR["Thresholds<br/>set by you"] --> TEST
+    CODE --> BUILD["Build<br/>commit ID and checksum"]
+    BUILD --> TEST
+    TEST --> REP["Trace report<br/>from CI"]
+    REP --> VV["V&V engineers<br/>verify and sign"]
+    TEST -.->|"failure becomes a new recording"| REC["Recordings"]
+    REC -.-> TEST
+
+    classDef human fill:#f6c453,stroke:#8a5a00,color:#1f1300,stroke-width:2px
+    classDef auto fill:#fdecea,stroke:#c0392b,color:#1b2430
+    classDef step fill:#eef2fb,stroke:#5b7fd6,color:#1b2430
+    classDef record fill:#e9f6ec,stroke:#2e8b57,color:#1b2430
+    class THR,VV human
+    class TEST,REP auto
+    class CODE,BUILD step
+    class RN,HAZ,REQ,ADR,IF,MP,REC record
+```
+
+## Reference design, not adopted
+
+Kept for future reference (2026-11-23). The user compared this design with ours and chose to keep ours. Redrawn from a picture, so its gate definitions are not known.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 460, "nodeSpacing": 50, "rankSpacing": 55}}}%%
+flowchart TB
+    U["<b>You and reviewers</b><br/>Steer the work; decide at gates G1 to G5"]
+    subgraph B["Enforcement boundary"]
+        G["Permissions, sandbox, hooks"]
+        MS["<b>Main session (VS Code)</b><br/>Loads CLAUDE.md, conduct rules, top of STATUS.md;<br/>drafts and implements"]
+        SK["<b>Skills</b><br/>How each activity is done:<br/>research, requirements, ADR, SOUP, hazards, status"]
+        SA["<b>Subagents</b><br/>researcher, challenger, verifier (Phase 1);<br/>own context, summary back"]
+    end
+    PR["<b>Pull request on GitHub</b><br/>CI checks and your review"]
+    D["<b>docs/: source of truth</b><br/>requirements, ADRs, architecture,<br/>hazards, SOUP, STATUS"]
+
+    U -->|"asks, steers"| MS
+    MS --> SK
+    MS <--> SA
+    MS -->|"drafts on a branch"| PR
+    PR -->|"merged when approved"| D
+    U -->|"approves at gates"| PR
+    D -.->|"reads on demand"| SK
+
+    classDef node fill:#f4f5f7,stroke:#7a8699,color:#1b2430
+    classDef truth fill:#eef2fb,stroke:#5b7fd6,color:#1b2430,stroke-width:2px
+    class U,G,MS,SK,SA,PR node
+    class D truth
+    style B fill:#ffffff,stroke:#7a8699,color:#1b2430,stroke-dasharray:5 4
+```
+
+| Topic | Reference design | Our design |
+|---|---|---|
+| Meaning of approved | Work reaches `docs/` only after approval | Drafts may be in `docs/`; the record state says what is approved |
+| Gates | Numbered G1 to G5 | Named approval points, not numbered |
+| Third-party software | SOUP skill and register | Rule in CLAUDE.md, with no register yet |
+| Subagents | Researcher, challenger, verifier | `decision-challenger`, `conformance-reviewer`, built-in Explore |
+| Conduct rules | Separate from CLAUDE.md | Inside CLAUDE.md |
+| STATUS.md | Top part loads | Whole file loads, 60-line limit |
+| Tracking quality | Not shown | Replay harness, protected thresholds, held-out recordings, spikes |
+
+Worth reconsidering later:
+
+- **Merge means approved:** when a second person reviews pull requests.
+- **SOUP register:** when the first third-party dependency is added.
+- **Numbered gates:** when QA or V&V join the reviews.

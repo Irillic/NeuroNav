@@ -1,0 +1,21 @@
+# Personal Claude Code files: never shared
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Recordings are stored outside git. Only their manifests are tracked.
+/data/recordings/
+
+# Build output patterns are added after the stack ADR.
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
