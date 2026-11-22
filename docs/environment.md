@@ -47,6 +47,37 @@ flowchart TB
     class LATER later
 ```
 
+## Components
+
+| Component | What it does | Who starts it | Scope | Increment |
+|---|---|---|---|---|
+| `CLAUDE.md` | Rules every session needs, under 200 lines | Loads automatically | Project | 1 |
+| `docs/STATUS.md` | Current state and next steps, under 60 lines | Loads automatically | Project | 1 |
+| `.claude/settings.json` | Permissions and sandbox | Applies automatically | Project | 2 |
+| `research-brief` skill | Writes a research note with labeled, sourced findings | User or Claude | Reusable | 3 |
+| `requirement` skill | Interviews the user and drafts a requirement | User or Claude | Reusable | 3 |
+| `adr` skill | Drafts options, trade-offs and reversibility. The ADR stays Proposed until the user accepts it | User only | Reusable | 4 |
+| `decision-challenger` agent | Read-only attack on an ADR or plan. Backs each point with evidence | `adr` and `module-plan` | Reusable | 4 |
+| `protect-records` hook | Denies edits to accepted ADRs, ground truth and thresholds. Asks about baselined requirements. Runs through Node, covers both shells, uses `onFailure: "block"`, has tests | Runs on every edit | Project | 5 |
+| `module-plan` skill | Scopes a module's responsibility, interface, tests and requirement links | User only | Reusable | 6 |
+| `handoff` skill | Updates STATUS.md on the branch before the pull request | User only | Reusable | 6 |
+| `conformance-reviewer` agent | Read-only check of changes against requirements, interfaces and the module plan | User or Claude | Project | 6 |
+| CI checks | Traceability, protected records, tests, replay metrics, build ID and checksum | Every pull request | Project | 7 |
+
+- Built-in features are used instead of copies: Explore, Plan mode, `/code-review`, `/security-review`, `/verify`, `/debug` and `/doctor`.
+- The reviewers have no persistent memory, because that feature would give them write access.
+- No MCP servers for now. `gh` covers GitHub.
+
+Added later, when the trigger occurs:
+
+| Component | Trigger |
+|---|---|
+| `verify-tracking` skill | The replay harness exists |
+| Format-and-test hook, language plugin | The stack ADR is accepted |
+| MCP server | A requirements tool with an approved server is adopted |
+| Shared plugin | A second repository needs the same setup |
+| claude-mem, as an isolated trial | Built-in memory and git files fall short about three times |
+
 ## How a piece of work moves through it
 
 ```mermaid

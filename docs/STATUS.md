@@ -9,17 +9,18 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - Setting up the Claude Code environment, one increment at a time.
 - Increment 1 (repository, CLAUDE.md, STATUS.md, line endings): approved by the user.
 - Increment 2 (settings and permissions): approved by the user. Tested on Windows, not yet on Ubuntu.
+- Increment 3 (`research-brief` and `requirement` skills): approved by the user.
 - A reference design was compared and kept in `docs/environment.md`. The current design stays.
 
 ## Next
 
-1. Increment 3: `research-brief` and `requirement` skills
+1. RN-001: what the current kit provides. The user chose to do this before increment 4, to try the skills on real work.
 2. Increment 4: `adr` skill and `decision-challenger` agent
 3. Increment 5: `protect-records` hook with tests
 4. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
 5. Increment 7: CI checks
 
-After increment 3, project work can start with RN-001 (what the current kit provides) and RN-002 (ground truth for the tip position).
+RN-002 (ground truth for the tip position) is reserved and not started.
 
 ## Open questions
 
