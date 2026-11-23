@@ -12,7 +12,7 @@ Background and constraints. Update it when a fact changes. Decisions belong in A
 
 | Item | State |
 |---|---|
-| Camera | Arducam B0576 (Sony IMX662, USB 2.0, UVC). Fixed for the proof of concept, may change later. Capabilities in RN-001. |
+| Camera | Arducam B0576 (Sony IMX662, USB 2.0, UVC). Fixed for the proof of concept, may change later. Capabilities in RN-001. Its 650 nm infrared filter is part of the M12 lens (user, 2026-11-23). |
 | Reference platform | Native Ubuntu |
 
 Keep the camera behind a sensor-input interface so that changing it stays contained.
@@ -22,7 +22,7 @@ The pen-like instrument is not designed yet. Designing it is part of this projec
 Operating conditions given by the user on 2026-11-23:
 
 - Camera to pen tip is about 600 mm.
-- The tip stays within a 5 × 5 cm area. The area is not flat: the tip also moves up and down, by an amount not yet known.
+- The tip stays within a 5 × 5 cm area. The area is not flat: the tip also moves up and down. The range will be decided after the camera test.
 - The camera looks at the area roughly from above.
 
 These are not yet requirements.

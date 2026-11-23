@@ -13,23 +13,24 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - A reference design was compared and kept in `docs/environment.md`. The current design stays.
 
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
+- RN-003 (marker options for the pen): accepted by the user.
 
 ## Next
 
-1. Increment 4: `adr` skill and `decision-challenger` agent
+1. Increment 4: `adr` skill and `decision-challenger` agent. Decided: the challenger may search the web, read-only. The first real ADR comes later: one combined decision on lens, infrared filter and markers, after RN-003 and the camera spike
 2. Increment 5: `protect-records` hook with tests
 3. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
 4. Increment 7: CI checks
-5. Camera spike proposed in RN-001, once the Ubuntu machine and the camera are available
+5. Camera spike proposed in RN-001, with the marker targets from RN-003, once the Ubuntu machine and the camera are available
 
 RN-002 (ground truth for the tip position) is reserved and not started.
 
 ## Open questions
 
 - Whether to change the camera's M12 lens (RN-001; the current lens puts about 112 pixels across the 5 cm area)
-- How far the tip moves up and down. With focus at 600 mm, the sharp range is about 49 to 78 cm (RN-001)
-- Whether the camera's infrared filter is in the lens or on the board (ask the hardware team)
-- The pen is not designed yet and is part of this project
+- How far the tip moves up and down. To be decided after the camera test (RN-001 has the lens trade-offs)
+- The pen is not designed yet and is part of this project. Marker options are in RN-003
+- The accuracy target for the proof of concept
 - How to obtain ground truth for the tip position (RN-002, biggest technical risk)
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
