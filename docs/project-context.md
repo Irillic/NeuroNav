@@ -58,7 +58,7 @@ Existing team experience (C++, Python, JavaScript, TypeScript, Angular, Qt, Node
 - A quality system exists. Its procedures and tools are not yet known to this project.
 - GitHub for source code, GitHub Actions for builds.
 - Build artifacts are moved to test machines by USB or SSD, so each build must identify its source.
-- Developers have a laptop, a camera and a tracking pen. Hardware-in-the-loop testing is unconfirmed.
+- Developers have a laptop and the camera. The pen is still to be designed (see "Fixed for now"). Hardware-in-the-loop testing is unconfirmed.
 
 ## Development machines
 
