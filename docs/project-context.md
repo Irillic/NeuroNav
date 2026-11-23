@@ -12,10 +12,20 @@ Background and constraints. Update it when a fact changes. Decisions belong in A
 
 | Item | State |
 |---|---|
-| Camera and pen kit | Fixed for the proof of concept, expected to change later. Models to be recorded in RN-001. |
+| Camera | Arducam B0576 (Sony IMX662, USB 2.0, UVC). Fixed for the proof of concept, may change later. Capabilities in RN-001. |
 | Reference platform | Native Ubuntu |
 
-Keep the kit behind a sensor-input interface so that changing it stays contained.
+Keep the camera behind a sensor-input interface so that changing it stays contained.
+
+The pen-like instrument is not designed yet. Designing it is part of this project, so its markers and geometry can suit the camera.
+
+Operating conditions given by the user on 2026-11-23:
+
+- Camera to pen tip is about 600 mm.
+- The tip stays within a 5 × 5 cm area. The area is not flat: the tip also moves up and down, by an amount not yet known.
+- The camera looks at the area roughly from above.
+
+These are not yet requirements.
 
 ## Open
 

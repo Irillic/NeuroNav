@@ -12,19 +12,24 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - Increment 3 (`research-brief` and `requirement` skills): approved by the user.
 - A reference design was compared and kept in `docs/environment.md`. The current design stays.
 
+- RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
+
 ## Next
 
-1. RN-001: what the current kit provides. The user chose to do this before increment 4, to try the skills on real work.
-2. Increment 4: `adr` skill and `decision-challenger` agent
-3. Increment 5: `protect-records` hook with tests
-4. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
-5. Increment 7: CI checks
+1. Increment 4: `adr` skill and `decision-challenger` agent
+2. Increment 5: `protect-records` hook with tests
+3. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
+4. Increment 7: CI checks
+5. Camera spike proposed in RN-001, once the Ubuntu machine and the camera are available
 
 RN-002 (ground truth for the tip position) is reserved and not started.
 
 ## Open questions
 
-- Camera and pen models (needed for RN-001)
+- Whether to change the camera's M12 lens (RN-001; the current lens puts about 112 pixels across the 5 cm area)
+- How far the tip moves up and down. With focus at 600 mm, the sharp range is about 49 to 78 cm (RN-001)
+- Whether the camera's infrared filter is in the lens or on the board (ask the hardware team)
+- The pen is not designed yet and is part of this project
 - How to obtain ground truth for the tip position (RN-002, biggest technical risk)
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)

@@ -74,7 +74,7 @@ Only the user moves a record to Accepted, Baselined, Agreed or Approved.
 
 ## First steps on this project
 
-1. RN-001: what the current camera and pen can provide
+1. RN-001: what the current camera can provide, and what that means for the pen design
 2. RN-002: how to obtain ground truth for the tip position
 3. Requirements: provisional targets for accuracy, latency, update rate, working volume and loss of sight
 4. ADR-0001: recording format and sensor-input interface, independent of language
