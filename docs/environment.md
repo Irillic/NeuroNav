@@ -57,7 +57,7 @@ flowchart TB
 | `research-brief` skill | Writes a research note with labeled, sourced findings | User or Claude | Reusable | 3 |
 | `requirement` skill | Interviews the user and drafts a requirement | User or Claude | Reusable | 3 |
 | `adr` skill | Drafts options, trade-offs and reversibility. The ADR stays Proposed until the user accepts it | User only | Reusable | 4 |
-| `decision-challenger` agent | Read-only attack on an ADR or plan. Backs each point with evidence | `adr` and `module-plan` | Reusable | 4 |
+| `decision-challenger` agent | Read-only attack on an ADR or plan. Backs each point with evidence. May search the web, with general terms only | `adr`, `module-plan` or the user | Reusable | 4 |
 | `protect-records` hook | Denies edits to accepted ADRs, ground truth and thresholds. Asks about baselined requirements. Runs through Node, covers both shells, uses `onFailure: "block"`, has tests | Runs on every edit | Project | 5 |
 | `module-plan` skill | Scopes a module's responsibility, interface, tests and requirement links | User only | Reusable | 6 |
 | `handoff` skill | Updates STATUS.md on the branch before the pull request | User only | Reusable | 6 |

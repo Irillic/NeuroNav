@@ -10,6 +10,7 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - Increment 1 (repository, CLAUDE.md, STATUS.md, line endings): approved by the user.
 - Increment 2 (settings and permissions): approved by the user. Tested on Windows, not yet on Ubuntu.
 - Increment 3 (`research-brief` and `requirement` skills): approved by the user.
+- Increment 4 (`/adr` skill and `decision-challenger` agent): approved by the user. Tested on Windows, not yet on Ubuntu.
 - A reference design was compared and kept in `docs/environment.md`. The current design stays.
 
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
@@ -17,11 +18,11 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 ## Next
 
-1. Increment 4: `adr` skill and `decision-challenger` agent. Decided: the challenger may search the web, read-only. The first real ADR comes later: one combined decision on lens, infrared filter and markers, after RN-003 and the camera spike
-2. Increment 5: `protect-records` hook with tests
-3. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
-4. Increment 7: CI checks
-5. Camera spike proposed in RN-001, with the marker targets from RN-003, once the Ubuntu machine and the camera are available
+1. Increment 5: `protect-records` hook with tests
+2. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
+3. Increment 7: CI checks
+4. Camera spike proposed in RN-001, with the marker targets from RN-003, once the Ubuntu machine and the camera are available
+5. The first real ADR, after the spike: one combined decision on lens, infrared filter and markers
 
 RN-002 (ground truth for the tip position) is reserved and not started.
 

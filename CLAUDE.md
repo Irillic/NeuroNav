@@ -26,6 +26,7 @@ Folders are created when their first record is written.
 - No sensing approach, algorithm, language, framework or data format is chosen until an accepted ADR says so. Do not assume one.
 - Before starting a change, propose a track (spike, small or significant) and let the user decide.
 - Do not change the content of an accepted ADR. Write a new one that supersedes it.
+- ADRs are drafted, accepted and superseded only with `/adr`, a skill that only the user can start. If the user asks in other words, ask them to run it.
 - Never set, change or loosen a threshold, an acceptance criterion or ground truth. If a check fails, fix the cause or report it.
 - If a requirement is missing or ambiguous, ask. Do not fill the gap silently.
 
