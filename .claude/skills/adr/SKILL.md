@@ -52,5 +52,6 @@ Give the decision, the options, your recommendation if any, the objections still
 
 - Set the state to Accepted only when the user names the ADR ID and says to accept it. Record the option the user chose, which may differ from the recommendation, the reason, the date and who decided.
 - When accepting, change only the State, Date, Decided by and Decision. The user is accepting the text they read. If anything else needs changing, say what and stop.
+- Change the State line first. If that change is refused, change nothing else and tell the user.
 - If an objection is still open for the user, list it and ask once whether to accept anyway.
 - Never edit an accepted ADR. To change a decision, write a new ADR whose Supersedes field names the old one. When the user accepts the new ADR, change only the State line of the old one to "Superseded by ADR-NNNN".

@@ -58,7 +58,7 @@ flowchart TB
 | `requirement` skill | Interviews the user and drafts a requirement | User or Claude | Reusable | 3 |
 | `adr` skill | Drafts options, trade-offs and reversibility. The ADR stays Proposed until the user accepts it | User only | Reusable | 4 |
 | `decision-challenger` agent | Read-only attack on an ADR or plan. Backs each point with evidence. May search the web, with general terms only | `adr`, `module-plan` or the user | Reusable | 4 |
-| `protect-records` hook | Denies edits to accepted ADRs, ground truth and thresholds. Asks about baselined requirements. Runs through Node, covers both shells, uses `onFailure: "block"`, has tests | Runs on every edit | Project | 5 |
+| `protect-records` hook | Checks Claude's edits to records against their state. Denies changes to accepted and withdrawn records. Asks before changing baselined, agreed or approved records, before moving a record into those states, and before shell commands that name a records folder. Details below | Runs on every edit and shell command | Project | 5 |
 | `module-plan` skill | Scopes a module's responsibility, interface, tests and requirement links | User only | Reusable | 6 |
 | `handoff` skill | Updates STATUS.md on the branch before the pull request | User only | Reusable | 6 |
 | `conformance-reviewer` agent | Read-only check of changes against requirements, interfaces and the module plan | User or Claude | Project | 6 |
@@ -77,6 +77,7 @@ Added later, when the trigger occurs:
 | MCP server | A requirements tool with an approved server is adopted |
 | Shared plugin | A second repository needs the same setup |
 | claude-mem, as an isolated trial | Built-in memory and git files fall short about three times |
+| Ground-truth and threshold paths in `protect-records` | RN-002 or the replay harness decides where those files live |
 
 ## How a piece of work moves through it
 
@@ -197,6 +198,33 @@ Permissions are not a hard boundary. Known gaps, confirmed by test on Windows wi
 
 On Ubuntu, the sandbox should cover the first gap for shell commands. This is not tested yet. CI, branch protection and review are the final gate.
 
+## protect-records hook
+
+`.claude/hooks/protect-records.mjs` runs before every Edit, Write, Bash and PowerShell call, including calls made by subagents. For a record file in `docs/research/`, `docs/requirements/`, `docs/adr/`, `docs/interfaces/` or `docs/plans/`, it reads the record's current State and works out the State after the edit.
+
+| Situation | Decision |
+|---|---|
+| Any change to an Accepted RN or ADR, a Superseded ADR or a Withdrawn REQ | Denied |
+| An Accepted ADR where only the State changes to "Superseded by ADR-NNNN" | Asks |
+| Any change to a Baselined REQ, an Agreed IF or an Approved MP | Asks |
+| An edit that sets a record to Accepted, Baselined, Agreed or Approved | Asks |
+| A shell command that names one of the record folders | Asks |
+| The hook fails, times out or cannot start | Blocked, because of `onFailure: "block"` |
+| Anything else | No decision. The normal permission rules apply |
+
+- A denied call tells Claude to write a new record or ask the user to edit the file by hand. Hooks never apply to the user's own edits.
+- In a headless `claude -p` run nobody can answer, so "asks" means refused.
+- Not covered: scripts that write files, and shell commands that reach a record without naming its folder. CI is the final gate.
+- If the hook breaks, every edit and shell command is blocked. Run the tests to find the fault. To get unstuck, remove the `hooks` block from `.claude/settings.json` by hand.
+- Tests: `node --test .claude/hooks/protect-records.test.mjs`. Run them after any change to the hook.
+
+## Tools the environment depends on
+
+| Tool | Version | License | Purpose |
+|---|---|---|---|
+| Node.js | 18 or later. v24.22.1 on the Windows laptop | MIT permission text, from the Node.js `LICENSE` file, read 2026-11-23 | Runs the `protect-records` hook and its tests. Not part of the product |
+| Claude Code | 2.1.295 or later. 2.1.309 on the Windows laptop | Anthropic's terms | Older versions ignore `onFailure`, so a failing hook would let edits through |
+
 ## Set up each machine
 
 These steps cannot be shared through git.
@@ -206,10 +234,12 @@ All machines:
 1. Set your own git name and email, then check with `git var GIT_AUTHOR_IDENT`.
 2. In VS Code user settings, set `"claudeCode.initialPermissionMode": "plan"`. The extension does not read the project setting.
 3. Open a new session and run `/permissions` to see the rules.
+4. Check `node --version` (18 or later) and `claude --version` (2.1.295 or later). Without Node, every edit is blocked.
+5. Run `node --test .claude/hooks/protect-records.test.mjs`. All tests should pass.
 
 Ubuntu only:
 
-1. Install the sandbox packages: `sudo apt-get install bubblewrap socat`
+1. Install the sandbox packages: `sudo apt-get install bubblewrap socat`. Install Node.js 18 or later too, and check its version, because some releases ship an older `nodejs` package.
 2. In `~/.claude/settings.json`, set `"sandbox": { "failIfUnavailable": true }`, so Claude Code refuses to start without the sandbox. Never put this in the shared file, because it would stop Claude Code from starting on Windows.
 3. Run `/sandbox` to check that it is active.
 4. Ask Claude to run `touch ~/sandbox-probe`. It should fail with a read-only error.
