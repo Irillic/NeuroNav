@@ -39,7 +39,9 @@ RN-002 (ground truth for the tip position) is reserved and not started.
 - How to obtain ground truth for the tip position (RN-002, biggest technical risk)
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
-- Where to record third-party software (decide when the first dependency is added)
+- Camera spike track: not yet approved by the user (2026-11-24)
+
+Decided 2026-11-24: third-party software goes in one table, `docs/third-party.md`, with spike-only entries marked. The file is created with the first entry.
 
 ## To check on Ubuntu
 
