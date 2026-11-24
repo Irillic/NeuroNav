@@ -28,7 +28,7 @@ Operating conditions given by the user on 2026-11-23:
 
 Given by the user on 2026-11-24:
 
-- Indoor room light. Whether we may add our own light is not known.
+- Indoor room light. No light may be added at the camera for the proof of concept (user, 2026-11-25).
 - The proof of concept gives live feedback. Its consumers are not decided. Other subsystems will use it in later phases, so leave room for synchronisation.
 - The camera sits on a lab stand or tripod.
 - Whether the pen may carry electronics, such as LED markers, is not known.

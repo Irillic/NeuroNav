@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-24
+Last updated: 2026-11-25
 
 Keep this file under 60 lines. It loads in every session. Move detail to the record it belongs to.
 
@@ -18,7 +18,8 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - RN-003 (marker options for the pen): accepted by the user.
 - RN-004 (Arducam B0576 or Basler daA3840-45uc): draft, for review. The camera is no longer fixed; both are in hand.
 - RN-002 (ground truth for the tip position): draft, for review (2026-11-25).
-- HAZ-001 (lagged or stale position in live feedback), HAZ-002 (infrared light and the eyes) and HAZ-003 (accuracy overstated by a flawed reference): open, drafts for review.
+- RN-005 (simplest pen for the proof of concept): draft, for review (2026-11-25). Recommends a test pen with a truncated-pyramid tag head.
+- HAZ-001 (lagged or stale position in live feedback), HAZ-002 (infrared light and the eyes), HAZ-003 (accuracy overstated by a flawed reference) and HAZ-004 (wrong tip from marker pose ambiguity): open, drafts for review.
 
 ## Next
 
@@ -33,8 +34,8 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - Which camera and lens (RN-004). The Arducam's stock lens puts about 112 pixels across the 5 cm area
 - For the lead: must the Basler be the No-Mount version; the tip accuracy target; the latency target for live feedback
 - How far the tip moves up and down. To be decided after the camera test (RN-001 has the lens trade-offs)
-- The pen is not designed yet and is part of this project. Marker options are in RN-003
-- Whether we may add our own light, and whether the pen may carry electronics (RN-004)
+- The pen (RN-005): which lean range to design for (0–30°, 0–45°, 0–60°, or a fixture); whether a 3D printer is available
+- Whether the pen may carry electronics (ask the lead). No light may be added at the camera (user, 2026-11-25); whether that also drops the 850 nm tests in RN-004 is not confirmed
 - How to obtain ground truth for the tip position (RN-002 draft, biggest technical risk). Ask hardware and V&V about CNC, CMM, stages and optical trackers
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)

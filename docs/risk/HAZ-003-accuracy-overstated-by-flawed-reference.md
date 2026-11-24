@@ -4,7 +4,7 @@
 |---|---|
 | State | Open |
 | Date | 2026-11-25 |
-| Related | RN-002, HAZ-001 |
+| Related | RN-002, RN-005, HAZ-001 |
 
 ## Hazard
 
@@ -23,6 +23,7 @@ A reported tracking error is smaller than the real error, because the ground tru
 - Clock offset between the reference and the camera during motion (RN-002 D3).
 - A precision figure, such as jitter or pivot residual, reported as accuracy (RN-002 F11).
 - Only best-case conditions reported: static pen, lab light, centre of the area.
+- A modelled best-case figure quoted as measured accuracy, such as the tip errors in RN-005 D1.
 - Ground-truth files edited after recording.
 
 ## Control ideas
