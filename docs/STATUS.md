@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-23
+Last updated: 2026-11-24
 
 Keep this file under 60 lines. It loads in every session. Move detail to the record it belongs to.
 
@@ -16,22 +16,26 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
 - RN-003 (marker options for the pen): accepted by the user.
+- RN-004 (Arducam B0576 or Basler daA3840-45uc): draft, for review. The camera is no longer fixed; both are in hand.
+- HAZ-001 (lagged or stale position in live feedback) and HAZ-002 (infrared light and the eyes): open, drafts for review.
 
 ## Next
 
 1. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
 2. Increment 7: CI checks
-3. Camera spike proposed in RN-001, with the marker targets from RN-003, once the Ubuntu machine and the camera are available
-4. The first real ADR, after the spike: one combined decision on lens, infrared filter and markers
+3. Spike parts (list in RN-004): ordering in progress (user, 2026-11-24)
+4. Camera spike (RN-001, RN-003, RN-004): both cameras through the same 12 mm lens, visible and 850 nm, once the Ubuntu PC is available
+5. The first real ADR, after the spike: one combined decision on camera, lens, filter and markers
 
 RN-002 (ground truth for the tip position) is reserved and not started.
 
 ## Open questions
 
-- Whether to change the camera's M12 lens (RN-001; the current lens puts about 112 pixels across the 5 cm area)
+- Which camera and lens (RN-004). The Arducam's stock lens puts about 112 pixels across the 5 cm area
+- For the lead: must the Basler be the No-Mount version; the tip accuracy target; the latency target for live feedback
 - How far the tip moves up and down. To be decided after the camera test (RN-001 has the lens trade-offs)
 - The pen is not designed yet and is part of this project. Marker options are in RN-003
-- The accuracy target for the proof of concept
+- Whether we may add our own light, and whether the pen may carry electronics (RN-004)
 - How to obtain ground truth for the tip position (RN-002, biggest technical risk)
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
