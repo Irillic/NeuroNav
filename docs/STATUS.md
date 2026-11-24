@@ -17,7 +17,8 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
 - RN-003 (marker options for the pen): accepted by the user.
 - RN-004 (Arducam B0576 or Basler daA3840-45uc): draft, for review. The camera is no longer fixed; both are in hand.
-- HAZ-001 (lagged or stale position in live feedback) and HAZ-002 (infrared light and the eyes): open, drafts for review.
+- RN-002 (ground truth for the tip position): draft, for review (2026-11-25).
+- HAZ-001 (lagged or stale position in live feedback), HAZ-002 (infrared light and the eyes) and HAZ-003 (accuracy overstated by a flawed reference): open, drafts for review.
 
 ## Next
 
@@ -27,8 +28,6 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 4. Camera spike (RN-001, RN-003, RN-004): both cameras through the same 12 mm lens, visible and 850 nm, once the Ubuntu PC is available
 5. The first real ADR, after the spike: one combined decision on camera, lens, filter and markers
 
-RN-002 (ground truth for the tip position) is reserved and not started.
-
 ## Open questions
 
 - Which camera and lens (RN-004). The Arducam's stock lens puts about 112 pixels across the 5 cm area
@@ -36,7 +35,7 @@ RN-002 (ground truth for the tip position) is reserved and not started.
 - How far the tip moves up and down. To be decided after the camera test (RN-001 has the lens trade-offs)
 - The pen is not designed yet and is part of this project. Marker options are in RN-003
 - Whether we may add our own light, and whether the pen may carry electronics (RN-004)
-- How to obtain ground truth for the tip position (RN-002, biggest technical risk)
+- How to obtain ground truth for the tip position (RN-002 draft, biggest technical risk). Ask hardware and V&V about CNC, CMM, stages and optical trackers
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
 - Camera spike track: not yet approved by the user (2026-11-24)

@@ -5,7 +5,7 @@ Background and constraints. Update it when a fact changes. Decisions belong in A
 ## What we are building
 
 - Phase 1 is an application on an Ubuntu-based system that detects and tracks the tip of a pen-like instrument.
-- It will become one component of a surgical assistance system that tracks instruments and assists the surgeon. Laparoscopy and neurosurgery are possible uses. The procedure is not decided.
+- It will become one component of a surgical assistance system that tracks instruments and assists the surgeon. The larger system is for neuro-navigation (user, 2026-11-25). Comparable commercial systems are listed in RN-002. The procedure is not decided.
 - It is not the whole medical device. Design for integration, extension and clear interfaces.
 
 ## Fixed for now
