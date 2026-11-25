@@ -6,13 +6,8 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 ## Now
 
-- Setting up the Claude Code environment, one increment at a time.
-- Increment 1 (repository, CLAUDE.md, STATUS.md, line endings): approved by the user.
-- Increment 2 (settings and permissions): approved by the user. Tested on Windows, not yet on Ubuntu.
-- Increment 3 (`research-brief` and `requirement` skills): approved by the user.
-- Increment 4 (`/adr` skill and `decision-challenger` agent): approved by the user. Tested on Windows, not yet on Ubuntu.
-- Increment 5 (`protect-records` hook): approved by the user. Tested on Windows, including its prompt in VS Code; not yet on Ubuntu.
-- A reference design was compared and kept in `docs/environment.md`. The current design stays.
+- Proof-of-concept mode (user, 2026-11-25): the end-to-end demo and software come first, testing is low priority, and every attempt and failure goes in `docs/poc-log.md`. Rules in `docs/workflow.md` under "Proof of concept".
+- Claude Code environment: increments 1–5 approved by the user, tested on Windows, not yet on Ubuntu. Increments 6 and 7 paused until proof-of-concept code moves to product.
 
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
 - RN-003 (marker options for the pen): accepted by the user.
@@ -23,11 +18,11 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 ## Next
 
-1. Increment 6: `module-plan` and `handoff` skills, `conformance-reviewer` agent
-2. Increment 7: CI checks
-3. Spike parts (list in RN-004): ordering in progress (user, 2026-11-24)
-4. Camera spike (RN-001, RN-003, RN-004): both cameras through the same 12 mm lens, visible and 850 nm, once the Ubuntu PC is available
-5. The first real ADR, after the spike: one combined decision on camera, lens, filter and markers
+1. End-to-end demo as a spike: camera, find the pen, tip position, live display
+2. Spike parts (list in RN-004): ordering in progress (user, 2026-11-24)
+3. Camera spike (RN-001, RN-003, RN-004): both cameras through the same 12 mm lens, visible and 850 nm, once the Ubuntu PC is available
+4. Simple tip-accuracy measurement against a few known points (RN-002)
+5. Later, when work moves to product: increments 6 and 7, then the first real ADR (camera, lens, filter and markers)
 
 ## Open questions
 
@@ -39,9 +34,10 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - How to obtain ground truth for the tip position (RN-002 draft, biggest technical risk). Ask hardware and V&V about CNC, CMM, stages and optical trackers
 - GitHub repository to connect to
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
-- Camera spike track: not yet approved by the user (2026-11-24)
 
 Decided 2026-11-24: third-party software goes in one table, `docs/third-party.md`, with spike-only entries marked. The file is created with the first entry.
+
+Decided 2026-11-25: the whole proof of concept, camera spike included, runs on the spike track.
 
 ## To check on Ubuntu
 
@@ -53,4 +49,4 @@ Steps are in `docs/environment.md` under "Set up each machine".
 ## Trials and reviews
 
 - Memory: built-in memory plus git files. Record each time they fall short here; about three failures trigger an isolated claude-mem trial.
-- Environment review due two weeks after increment 7.
+- Environment review due two weeks after increment 7 (paused).

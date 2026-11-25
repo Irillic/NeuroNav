@@ -10,6 +10,37 @@ Claude proposes a track. The user decides.
 | Small change | Easy to reverse, inside one module, no interface change | Short plan in Plan mode, tests, review, pull request |
 | Significant change | Affects sensing, stack, interfaces, data format, timing or possible hazards | The full lifecycle below |
 
+## Proof of concept
+
+The whole proof of concept runs on the spike track (user, 2026-11-25). Priorities, highest first:
+
+1. An end-to-end demo: camera, find the pen, tip position, live display.
+2. Software, with system concerns stated: units, frame, clock, latency, and what happens when the pen is hidden.
+3. Research only as deep as the software needs: camera setup, pen design, ground truth.
+4. Testing: none beyond the measurement below.
+
+Rules:
+
+- Code lives in `spikes/`. No unit tests, CI or held-out recordings.
+- Every attempt, working or failed, gets an entry in `docs/poc-log.md` in the same session. Failures say why, so they are not repeated.
+- Research on camera setup, pen design or ground truth goes in a research note (RN).
+- When two or more approaches have been tried for the same step, a research note compares them with numbers.
+- Tip accuracy is measured simply: against a few known points, error and jitter in mm, with the recording and commit.
+- `docs/STATUS.md` is updated at the end of every session.
+- A spike may try any language, algorithm or approach. Adopting one for product code needs an ADR and the review in "When something changes".
+
+Log entry format:
+
+```
+## YYYY-MM-DD: short title
+- Goal:
+- Tried: what, commit, recording
+- Result: numbers or observation
+- Outcome: worked / partly / failed
+- Why / lesson:
+- Next:
+```
+
 ## Lifecycle for a significant change
 
 Stages 1 to 4 loop. Going back is normal.
@@ -74,10 +105,11 @@ Only the user moves a record to Accepted, Baselined, Agreed or Approved.
 
 ## First steps on this project
 
+Reordered for the proof of concept (user, 2026-11-25).
+
 1. RN-001: what the current camera can provide, and what that means for the pen design
-2. RN-002: how to obtain ground truth for the tip position
-3. Requirements: provisional targets for accuracy, latency, update rate, working volume and loss of sight
-4. ADR-0001: recording format and sensor-input interface, independent of language
-5. Walking skeleton: recording, interface, trivial tracker and replay report, end to end
-6. Spikes: compare two or three tracking approaches on the same recordings
-7. ADR-0002 and ADR-0003: tracking approach, then stack
+2. RN-002: how to obtain ground truth for the tip position; for the proof of concept, a simple reference is enough
+3. End-to-end demo as a spike: camera, find the pen, tip position, live display
+4. Spikes: compare two or three approaches for the weakest steps on the same recordings
+5. Requirements: provisional targets for accuracy, latency, update rate, working volume and loss of sight, informed by the spike numbers
+6. When proof-of-concept work moves to product: ADR-0001 (recording format and sensor-input interface), then ADRs for tracking approach and stack
