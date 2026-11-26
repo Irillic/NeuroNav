@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pen geometry explainer (RN-005 draft)</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --series-1: #2a78d6; /* flat tag */
+    --series-2: #eb6834; /* flat plate */
+    --series-3: #1baf7a; /* cube */
+    --series-4: #eda100; /* truncated pyramid */
+    --series-5: #e87ba4; /* 3D dots */
+    --wash-blue: rgba(42, 120, 214, 0.10);
+    --wash-band: rgba(137, 135, 129, 0.12);
+    --hand: rgba(214, 160, 120, 0.35);
+    --tag-ink: #1d1d1b;
+    --critical: #d03b3b;
+    --good: #006300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface-1: #1a1a19;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+      --series-5: #d55181;
+      --wash-blue: rgba(57, 135, 229, 0.14);
+      --wash-band: rgba(137, 135, 129, 0.16);
+      --hand: rgba(214, 160, 120, 0.30);
+      --tag-ink: #e9e8e3;
+      --critical: #e66767;
+      --good: #0ca30c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page); color: var(--text-primary);
+    padding: 20px 24px 40px; line-height: 1.45; font-size: 14px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  h2 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+  p { margin: 0 0 8px; }
+  .lede { color: var(--text-secondary); max-width: 980px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin: 14px 0; }
+  .control label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+  .control .val { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
+  .control input[type=range] { width: 100%; }
+  .control select { width: 100%; padding: 3px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .presets span { font-size: 12px; color: var(--text-secondary); margin-right: 4px; }
+  .presets button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--axis); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  .presets button:hover { background: var(--wash-blue); }
+  .row { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 1050px) { .row { grid-template-columns: 1fr; } }
+  svg { display: block; width: 100%; height: auto; }
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ro { border-top: 1px solid var(--grid); padding-top: 6px; }
+  .ro .k { font-size: 12px; color: var(--text-secondary); }
+  .ro .v { font-size: 16px; font-weight: 600; }
+  .ro .s { font-size: 12px; color: var(--text-muted); }
+  .flag-ok::before { content: "\2713  "; color: var(--good); font-weight: 700; }
+  .flag-bad::before { content: "\2715  "; color: var(--critical); font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 6px; }
+  .legend .key { display: inline-block; width: 18px; height: 2px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+  .note { font-size: 12px; color: var(--text-muted); }
+  .explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .explain h3 { font-size: 14px; margin: 0 0 4px; }
+  .explain p { color: var(--text-secondary); font-size: 13px; }
+  table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  th, td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); display: none; white-space: nowrap; }
+  .tooltip .sw { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 6px; }
+  .chartwrap { position: relative; }
+  .svg-text { fill: var(--text-secondary); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .svg-strong { fill: var(--text-primary); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>How grip and tilt shape a single-camera pen tracker</h1>
+  <p class="lede">An explainer for RN-005 (draft). Move the sliders to see how the pen's lean, the length from tip to marker head,
+    and the head's shape change what the camera sees and how well the tip can be located. Camera to tip is 600 mm, looking down
+    on the 5 &times; 5 cm area. All figures come from a best-case model with an ideal lens. They are <b>Assumptions until measured</b>
+    and are for comparing designs, not for predicting accuracy.</p>
+
+  <div class="card">
+    <div class="presets"><span>Grip presets:</span>
+      <button data-tilt="10">Pointer, near vertical (10&deg;)</button>
+      <button data-tilt="31">Natural writing grip (31&deg;)</button>
+      <button data-tilt="45">Steep writing (45&deg;)</button>
+      <button data-tilt="60">Extreme (60&deg;)</button>
+    </div>
+    <p class="note">"Natural writing grip": a study of 12 tablet users found a comfortable pen angle of 58.8&deg; &plusmn; 8.6&deg; from the surface, which is about 31&deg; from vertical (Xin, Bi, Ren, CHI 2011, pilot study).</p>
+    <div class="controls">
+      <div class="control"><label for="tilt">Pen lean from vertical: <span class="val" id="tiltV"></span></label><input type="range" id="tilt" min="0" max="70" step="1" value="31"></div>
+      <div class="control"><label for="roll">Turn of the pen about its own axis: <span class="val" id="rollV"></span></label><input type="range" id="roll" min="0" max="90" step="5" value="0"></div>
+      <div class="control"><label for="lever">Tip to head centre (lever): <span class="val" id="leverV"></span></label><input type="range" id="lever" min="60" max="200" step="5" value="120"></div>
+      <div class="control"><label for="head">Marker head</label><select id="head"></select></div>
+      <div class="control"><label for="camera">Camera and lens</label><select id="camera"></select></div>
+      <div class="control"><label for="azim">The pen leans along the image's</label><select id="azim"><option value="0">long side</option><option value="90">short side</option></select></div>
+      <div class="control"><label for="aim">Camera aimed past the area centre, toward the head: <span class="val" id="aimV"></span></label><input type="range" id="aim" min="0" max="80" step="5" value="40"></div>
+      <div class="control"><label for="tipx">Tip position across the 5 cm area: <span class="val" id="tipxV"></span></label><input type="range" id="tipx" min="-25" max="25" step="1" value="0"></div>
+      <div class="control"><label for="sigma">Image noise per corner or dot (pixels): <span class="val" id="sigmaV"></span></label><input type="range" id="sigma" min="0.05" max="0.5" step="0.05" value="0.1"></div>
+      <div class="control"><label for="fnum">Lens aperture (F-number unknown): <span class="val" id="fnumV"></span></label><select id="fnum"><option value="2">f/2</option><option value="2.8" selected>f/2.8</option><option value="4">f/4</option></select></div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:14px">
+    <div class="card">
+      <h2>Side view, in the plane the pen leans in</h2>
+      <svg id="side" viewBox="-230 -45 460 700" role="img" aria-label="Side view of camera, pen and marker head"></svg>
+      <p class="note">The grey band is where the image stays sharp (blur at most 2 pixels), with focus set on the head for a 30&deg; lean.
+        The brown band is where a writing hand is <i>assumed</i> to cover the pen (15&ndash;90 mm from the tip); check this in the spike with a photo from the camera position.
+        Faint lines show the &plusmn;30&deg; cone the pen sweeps during pivot calibration (RN-003 F4).</p>
+    </div>
+    <div class="card">
+      <h2>What the camera sees</h2>
+      <svg id="cam" role="img" aria-label="Camera image with projected marker head"></svg>
+      <p class="note">Dark squares are tags the camera can use: the face is seen within 70&deg; of face-on (an assumption). Dashed outlines are tags facing away.
+        The red cross is the tip, the thin square is the 5 &times; 5 cm area. The tip itself does not need to be in view; the head does.</p>
+      <div class="readouts" id="readouts"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h2>Best-case tip error against pen lean, for each marker head</h2>
+    <p class="note" id="chartSub"></p>
+    <div class="legend" id="legend"></div>
+    <div class="chartwrap"><svg id="chart" viewBox="0 0 900 340" role="img" aria-label="Line chart of tip error against pen lean"></svg><div class="tooltip" id="tip"></div></div>
+    <p class="note">A gap in a line means the head shows fewer than 4 usable points at that lean, so no pose can be computed.
+      Log scale: each gridline step is a factor of 2 to 2.5. Light bands: natural writing grip (22&ndash;40&deg;, mean &plusmn; 1 SD) and the pivot-calibration cone if centred on vertical (0&ndash;30&deg;).</p>
+    <details><summary>Table view</summary><div id="table"></div></details>
+  </div>
+
+  <div class="card">
+    <h2>What the pictures are saying</h2>
+    <div class="explain">
+      <div><h3>A tag that faces the camera hides its tilt</h3>
+        <p>At 600 mm the scene is almost flat to the camera. Tilting a 20 mm tag that faces it by 1&deg; changes its image by only about 0.03 pixels,
+          but swings a tip 120 mm away by about 2 mm. So a single flat tag, or a cube with one face up, is weakest exactly when the pen is held upright.
+          The same tag at a 30&deg; lean changes by about 0.9 pixels per degree. Published work reports the same weakness for single planar markers (RN-005 F3&ndash;F6).</p></div>
+      <div><h3>Faces at different angles fix it</h3>
+        <p>Tags on faces that point in different directions give the camera real depth cues at every lean. A truncated pyramid (a flat top and four sloping sides)
+          changes its image by about 1.6 pixels per degree even when upright. This is why the reference designs use many-sided bodies (RN-005 F7, F8).</p></div>
+      <div><h3>The lean range sets focus and framing</h3>
+        <p>As the pen leans, the head drops away from the camera and moves sideways: with a 120 mm lever it goes from 480 mm to 540 mm away between 0&deg; and 60&deg;,
+          and up to 104 mm sideways. The sharp range is only about 38&ndash;55 mm at f/2.8. A narrower lean range keeps the head sharp without stopping down,
+          which matters because no extra light is allowed.</p></div>
+      <div><h3>The lever matters less than expected here</h3>
+        <p>A longer lever magnifies angle errors at the tip, but it also brings the head closer to the camera, where each pixel is smaller.
+          In this model the two nearly cancel between 60 and 200 mm. So the head can sit above the hand without a large penalty.</p></div>
+      <div><h3>Pivot calibration needs &plusmn;30&deg; anyway</h3>
+        <p>The tip offset is found by pivoting the pen about its tip through a cone of about 60&deg; (RN-003 F4). Whatever the working grip,
+          the head must stay visible across that cone.</p></div>
+      <div><h3>Limits of this model</h3>
+        <p>It assumes independent pixel noise, an ideal lens and perfectly made markers, and ignores the flip between two pose solutions,
+          blur, compression and calibration. Real errors will be larger. One measured system with a pixel about 4&times; coarser on the scene reported about 1.4 mm with one camera (RN-005 F8).</p></div>
+    </div>
+  </div>
+</div>
+
+<script src="pen_model.js"></script>
+<script>
+(function () {
+  "use strict";
+  const M = window.PenModel;
+  const $ = (id) => document.getElementById(id);
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const HEAD_ORDER = ["flatTag", "plate4", "cube", "frustum", "dots3d"];
+  const HEAD_VAR = { flatTag: "--series-1", plate4: "--series-2", cube: "--series-3", frustum: "--series-4", dots3d: "--series-5" };
+  const HAND_FROM = 15, HAND_TO = 90, DISTANCE = 600, FOCUS_TILT = 30;
+
+  function css(v) { return getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim(); }
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function fmt(x, d) { return x === undefined || x === null || !isFinite(x) ? "-" : x.toFixed(d); }
+
+  // populate selects
+  for (const k of HEAD_ORDER) { const o = document.createElement("option"); o.value = k; o.textContent = M.HEADS[k]; $("head").appendChild(o); }
+  $("head").value = "frustum";
+  for (const k of ["arducam12", "basler12", "arducam39"]) { const o = document.createElement("option"); o.value = k; o.textContent = M.CAMERAS[k].label; $("camera").appendChild(o); }
+
+  function state() {
+    return {
+      tilt: +$("tilt").value, roll: +$("roll").value, lever: +$("lever").value, head: $("head").value,
+      camera: $("camera").value, azim: +$("azim").value, aim: +$("aim").value, tipx: +$("tipx").value,
+      sigma: +$("sigma").value, fnum: +$("fnum").value,
+    };
+  }
+  function modelOpts(s, override) {
+    const off = s.tipx - s.aim;
+    return Object.assign({ camera: s.camera, head: s.head, tilt: s.tilt, roll: s.roll, azim: s.azim, lever: s.lever, sigma: s.sigma,
+      tipOffset: s.azim === 0 ? [off, 0] : [0, off], distance: DISTANCE }, override || {});
+  }
+  function leanCoord(s, X) { return (s.azim === 0 ? X[0] : X[1]) + s.aim; } // area frame: area centre at 0
+
+  // ---------- side view ----------
+  function drawSide(s) {
+    const svg = $("side"); svg.innerHTML = "";
+    const cam = M.CAMERAS[s.camera];
+    const sensorLean = (s.azim === 0 ? cam.w : cam.h) * cam.pix;
+    const half = (z) => sensorLean / 2 / cam.f * z;
+    const zMax = 650;
+    // field-of-view wedge
+    el("path", { d: `M ${s.aim} 0 L ${s.aim - half(zMax)} ${zMax} L ${s.aim + half(zMax)} ${zMax} Z`, fill: css("--wash-blue"), stroke: "none" }, svg);
+    el("line", { x1: s.aim, y1: 0, x2: s.aim - half(zMax), y2: zMax, stroke: css("--series-1"), "stroke-width": 0.8, opacity: 0.6 }, svg);
+    el("line", { x1: s.aim, y1: 0, x2: s.aim + half(zMax), y2: zMax, stroke: css("--series-1"), "stroke-width": 0.8, opacity: 0.6 }, svg);
+    // sharp range band
+    const focus = DISTANCE - s.lever * Math.cos(FOCUS_TILT * Math.PI / 180);
+    const sr = M.sharpRange(s.camera, focus, s.fnum, 2);
+    el("rect", { x: -230, y: sr.near, width: 460, height: Math.min(sr.far, 700) - sr.near, fill: css("--wash-band") }, svg);
+    el("text", { x: -224, y: sr.near - 3, "font-size": 9, class: "svg-text" }, svg, `sharp range ${fmt(sr.near, 0)}–${fmt(sr.far, 0)} mm (f/${s.fnum})`);
+    // camera
+    el("rect", { x: s.aim - 18, y: -38, width: 36, height: 28, rx: 3, fill: css("--text-secondary") }, svg);
+    el("rect", { x: s.aim - 7, y: -10, width: 14, height: 10, fill: css("--text-primary") }, svg);
+    el("text", { x: s.aim + 24, y: -20, "font-size": 11, class: "svg-text svg-strong" }, svg, "camera");
+    // area
+    el("line", { x1: -25, y1: DISTANCE, x2: 25, y2: DISTANCE, stroke: css("--text-primary"), "stroke-width": 3 }, svg);
+    el("text", { x: 30, y: DISTANCE + 20, "font-size": 10, class: "svg-text" }, svg, "5 × 5 cm area, 600 mm below the camera");
+    // pivot cone (about vertical), faint
+    const tipS = s.tipx, tipZ = DISTANCE, L = s.lever + 25;
+    for (const a of [-30, 30]) {
+      const r = a * Math.PI / 180;
+      el("line", { x1: tipS, y1: tipZ, x2: tipS + L * Math.sin(r), y2: tipZ - L * Math.cos(r), stroke: css("--text-muted"), "stroke-width": 0.8, opacity: 0.6 }, svg);
+    }
+    // pen geometry
+    const S = M.setup(modelOpts(s));
+    const t = s.tilt * Math.PI / 180;
+    const dirS = Math.sin(t), dirZ = -Math.cos(t);
+    // hand
+    el("line", { x1: tipS + HAND_FROM * dirS, y1: tipZ + HAND_FROM * dirZ, x2: tipS + HAND_TO * dirS, y2: tipZ + HAND_TO * dirZ,
+      stroke: css("--hand"), "stroke-width": 26, "stroke-linecap": "round" }, svg);
+    // shaft to the bottom of the head
+    const shaftEnd = s.lever - 12;
+    el("line", { x1: tipS, y1: tipZ, x2: tipS + shaftEnd * dirS, y2: tipZ + shaftEnd * dirZ, stroke: css("--text-primary"), "stroke-width": 3, "stroke-linecap": "round" }, svg);
+    el("circle", { cx: tipS, cy: tipZ, r: 3.5, fill: css("--critical") }, svg);
+    el("text", { x: tipS - 8, y: tipZ + 16, "font-size": 10, class: "svg-text", "text-anchor": "end" }, svg, "tip");
+    // head faces
+    const faces = S.faces;
+    let vi = 0;
+    faces.forEach((fc, i) => {
+      const pts = fc.points.map((p) => M.transform(S, [0, 0, 0, 0, 0, 0], p));
+      if (fc.kind === "dot") {
+        const q = pts[0];
+        el("circle", { cx: leanCoord(s, q), cy: q[2], r: 3.5, fill: css(HEAD_VAR[s.head]), stroke: css("--surface-1"), "stroke-width": 1.5 }, svg);
+        return;
+      }
+      const visible = S.faceInfo[vi++].visible;
+      const d = pts.map((q, j) => `${j ? "L" : "M"} ${leanCoord(s, q).toFixed(2)} ${q[2].toFixed(2)}`).join(" ") + " Z";
+      el("path", { d, fill: visible ? css("--tag-ink") : "none", "fill-opacity": visible ? 0.75 : 0, stroke: visible ? css("--tag-ink") : css("--text-muted"),
+        "stroke-width": 1, "stroke-dasharray": visible ? "" : "3 2" }, svg);
+    });
+    // lever dimension line, offset to the left of the pen
+    const nx = -Math.cos(t), nz = -Math.sin(t); // normal pointing left/up
+    const off = 30;
+    const a1 = [tipS + nx * off, tipZ + nz * off], a2 = [tipS + s.lever * dirS + nx * off, tipZ + s.lever * dirZ + nz * off];
+    el("line", { x1: a1[0], y1: a1[1], x2: a2[0], y2: a2[1], stroke: css("--text-secondary"), "stroke-width": 0.8 }, svg);
+    for (const a of [a1, a2]) el("circle", { cx: a[0], cy: a[1], r: 1.6, fill: css("--text-secondary") }, svg);
+    el("text", { x: (a1[0] + a2[0]) / 2 - 6, y: (a1[1] + a2[1]) / 2, "font-size": 10, class: "svg-text", "text-anchor": "end" }, svg, `lever ${s.lever} mm`);
+    // lean angle label
+    el("text", { x: tipS + 60, y: tipZ - 6, "font-size": 10, class: "svg-text" }, svg, `lean ${s.tilt}° from vertical`);
+    // distance label
+    el("text", { x: -224, y: 300, "font-size": 10, class: "svg-text" }, svg, `head ${fmt(S.C[2], 0)} mm from camera`);
+  }
+
+  // ---------- camera view ----------
+  function drawCam(s, r) {
+    const svg = $("cam"); svg.innerHTML = "";
+    const cam = M.CAMERAS[s.camera];
+    svg.setAttribute("viewBox", `${-cam.w * 0.04} ${-cam.h * 0.06} ${cam.w * 1.08} ${cam.h * 1.12}`);
+    const sw = cam.w / 900; // stroke scale
+    el("rect", { x: 0, y: 0, width: cam.w, height: cam.h, fill: css("--surface-1"), stroke: css("--axis"), "stroke-width": 2 * sw }, svg);
+    const S = M.setup(modelOpts(s));
+    const P = (X) => M.projectPoint(S.fpx, cam, X);
+    // area square at tip depth
+    const off = s.tipx - s.aim, aimX = s.azim === 0 ? -s.aim : 0, aimY = s.azim === 90 ? -s.aim : 0;
+    const sq = [[-25, -25], [25, -25], [25, 25], [-25, 25]].map(([a, b]) => P([a + aimX, b + aimY, DISTANCE]));
+    el("path", { d: sq.map((q, j) => `${j ? "L" : "M"} ${q[0]} ${q[1]}`).join(" ") + " Z", fill: "none", stroke: css("--text-muted"), "stroke-width": 1.5 * sw }, svg);
+    // shaft
+    const tipImg = P(S.tip), headImg = P(S.C);
+    el("line", { x1: tipImg[0], y1: tipImg[1], x2: headImg[0], y2: headImg[1], stroke: css("--text-secondary"), "stroke-width": 3 * sw }, svg);
+    // faces
+    let vi = 0;
+    S.faces.forEach((fc) => {
+      const pts = fc.points.map((p) => P(M.transform(S, [0, 0, 0, 0, 0, 0], p)));
+      if (fc.kind === "dot") {
+        el("circle", { cx: pts[0][0], cy: pts[0][1], r: 7 * sw, fill: css(HEAD_VAR[s.head]), stroke: css("--surface-1"), "stroke-width": 2 * sw }, svg);
+        return;
+      }
+      const visible = S.faceInfo[vi++].visible;
+      const d = pts.map((q, j) => `${j ? "L" : "M"} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ") + " Z";
+      el("path", { d, fill: visible ? css("--tag-ink") : "none", "fill-opacity": visible ? 0.85 : 0, stroke: visible ? css("--tag-ink") : css("--text-muted"),
+        "stroke-width": 1.5 * sw, "stroke-dasharray": visible ? "" : `${6 * sw} ${4 * sw}` }, svg);
+    });
+    // tip cross
+    const c = 14 * sw;
+    for (const [dx, dy] of [[1, 1], [1, -1]]) el("line", { x1: tipImg[0] - c * dx, y1: tipImg[1] - c * dy, x2: tipImg[0] + c * dx, y2: tipImg[1] + c * dy, stroke: css("--critical"), "stroke-width": 3 * sw }, svg);
+    el("text", { x: 0, y: -cam.h * 0.015, "font-size": 26 * sw, class: "svg-text" }, svg, `${cam.w} × ${cam.h} pixels`);
+  }
+
+  // ---------- readouts ----------
+  function readouts(s, r) {
+    const S = M.setup(modelOpts(s));
+    const cam = M.CAMERAS[s.camera];
+    let allIn = true;
+    for (const fc of S.faces) for (const p of fc.points) {
+      const q = M.projectPoint(S.fpx, cam, M.transform(S, [0, 0, 0, 0, 0, 0], p));
+      if (q[0] < 0 || q[0] > cam.w || q[1] < 0 || q[1] > cam.h) allIn = false;
+    }
+    const focus = DISTANCE - s.lever * Math.cos(FOCUS_TILT * Math.PI / 180);
+    const sr = M.sharpRange(s.camera, focus, s.fnum, 2);
+    let zmin = Infinity, zmax = -Infinity;
+    for (const fc of S.faces) for (const p of fc.points) { const z = M.transform(S, [0, 0, 0, 0, 0, 0], p)[2]; zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
+    const sharp = zmin >= sr.near && zmax <= sr.far;
+    const headLow = s.lever - 20; // lowest part of the head along the axis, approx.
+    const aboveHand = headLow > HAND_TO;
+    const items = [
+      ["Head centre from camera", `${fmt(r.headDistance, 0)} mm`, `${fmt(r.headLateral, 0)} mm sideways of the tip`],
+      ["One pixel at the head", `${fmt(r.mmPerPixelAtHead, 3)} mm`, cam.label],
+      ["Tags or dots the camera can use", r.facesVisible ? `${r.facesVisible} face${r.facesVisible > 1 ? "s" : ""}, ${r.pointsUsed} points` : `${r.pointsUsed} points`, "a face counts if seen within 70° of face-on"],
+      ["Best-case tip error (1 sigma)", r.error ? "no pose" : `${fmt(r.tip3d, 2)} mm`, r.error ? r.error : `sideways ${fmt(r.tipLateral, 2)} mm, depth ${fmt(r.tipDepth, 2)} mm, at ${s.sigma} px noise`],
+      ["Whole head inside the image", allIn ? "Yes" : "No", allIn ? "for this tip position" : "turn the camera or aim it toward the head", allIn],
+      ["Head inside the sharp range", sharp ? "Yes" : "No", `head spans ${fmt(zmin, 0)}–${fmt(zmax, 0)} mm; sharp ${fmt(sr.near, 0)}–${fmt(sr.far, 0)} mm`, sharp],
+      ["Head above the assumed hand", aboveHand ? "Yes" : "No", `hand assumed ${HAND_FROM}–${HAND_TO} mm from the tip`, aboveHand],
+    ];
+    $("readouts").innerHTML = items.map(([k, v, sub, flag]) => {
+      const cls = flag === undefined ? "" : (flag ? "flag-ok" : "flag-bad");
+      return `<div class="ro"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${sub}</div></div>`;
+    }).join("");
+  }
+
+  // ---------- chart ----------
+  const CH = { w: 900, h: 340, l: 56, r: 20, t: 14, b: 40 };
+  const YMIN = 0.02, YMAX = 20;
+  const xs = (tilt) => CH.l + (tilt / 60) * (CH.w - CH.l - CH.r);
+  const ys = (v) => CH.t + (1 - (Math.log10(v) - Math.log10(YMIN)) / (Math.log10(YMAX) - Math.log10(YMIN))) * (CH.h - CH.t - CH.b);
+  let chartData = null;
+
+  function computeChart(s) {
+    const tilts = []; for (let t = 0; t <= 60; t += 2.5) tilts.push(t);
+    const series = HEAD_ORDER.map((h) => ({ head: h, values: tilts.map((t) => { const r = M.evaluate(modelOpts(s, { head: h, tilt: t })); return r.error ? null : r.tip3d; }) }));
+    return { tilts, series };
+  }
+
+  function drawChart(s) {
+    const svg = $("chart"); svg.innerHTML = "";
+    chartData = computeChart(s);
+    $("chartSub").textContent = `${M.CAMERAS[s.camera].label}; lever ${s.lever} mm; turn ${s.roll}°; ${s.sigma} px noise; pen leans along the image's ${s.azim === 0 ? "long" : "short"} side.`;
+    // bands
+    el("rect", { x: xs(0), y: CH.t, width: xs(30) - xs(0), height: CH.h - CH.t - CH.b, fill: css("--wash-band") }, svg);
+    el("rect", { x: xs(22.6), y: CH.t, width: xs(39.8) - xs(22.6), height: CH.h - CH.t - CH.b, fill: css("--wash-band") }, svg);
+    el("text", { x: xs(15), y: CH.t + 12, "font-size": 10, class: "svg-text", "text-anchor": "middle" }, svg, "pivot cone if centred on vertical");
+    el("text", { x: xs(31.2), y: CH.t + 26, "font-size": 10, class: "svg-text", "text-anchor": "middle" }, svg, "natural writing grip");
+    // grid + y ticks
+    for (const v of [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20]) {
+      el("line", { x1: CH.l, y1: ys(v), x2: CH.w - CH.r, y2: ys(v), stroke: css("--grid"), "stroke-width": 1 }, svg);
+      el("text", { x: CH.l - 8, y: ys(v) + 4, "font-size": 11, class: "svg-text", "text-anchor": "end", style: "font-variant-numeric: tabular-nums" }, svg, String(v));
+    }
+    el("text", { x: 12, y: CH.t + (CH.h - CH.t - CH.b) / 2, "font-size": 11, class: "svg-text", transform: `rotate(-90 12 ${CH.t + (CH.h - CH.t - CH.b) / 2})`, "text-anchor": "middle" }, svg, "tip error, mm (log)");
+    // x axis
+    el("line", { x1: CH.l, y1: CH.h - CH.b, x2: CH.w - CH.r, y2: CH.h - CH.b, stroke: css("--axis"), "stroke-width": 1 }, svg);
+    for (let t = 0; t <= 60; t += 10) el("text", { x: xs(t), y: CH.h - CH.b + 16, "font-size": 11, class: "svg-text", "text-anchor": "middle" }, svg, `${t}°`);
+    el("text", { x: (CH.l + CH.w - CH.r) / 2, y: CH.h - 6, "font-size": 11, class: "svg-text", "text-anchor": "middle" }, svg, "pen lean from vertical");
+    // current tilt hairline
+    el("line", { x1: xs(Math.min(s.tilt, 60)), y1: CH.t, x2: xs(Math.min(s.tilt, 60)), y2: CH.h - CH.b, stroke: css("--text-muted"), "stroke-width": 1 }, svg);
+    // lines (selected last, on top)
+    const order = HEAD_ORDER.filter((h) => h !== s.head).concat([s.head]);
+    for (const h of order) {
+      const ser = chartData.series.find((x) => x.head === h);
+      let d = "", pen = false;
+      ser.values.forEach((v, i) => {
+        if (v === null) { pen = false; return; }
+        const vv = Math.min(Math.max(v, YMIN), YMAX);
+        d += `${pen ? "L" : "M"} ${xs(chartData.tilts[i]).toFixed(1)} ${ys(vv).toFixed(1)} `;
+        pen = true;
+      });
+      el("path", { d, fill: "none", stroke: css(HEAD_VAR[h]), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: h === s.head ? 1 : 0.55 }, svg);
+    }
+    // marker for the selected head at the current tilt
+    if (s.tilt <= 60) {
+      const r = M.evaluate(modelOpts(s));
+      if (!r.error) {
+        const vv = Math.min(Math.max(r.tip3d, YMIN), YMAX);
+        el("circle", { cx: xs(s.tilt), cy: ys(vv), r: 5, fill: css(HEAD_VAR[s.head]), stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+      }
+    }
+    // hover layer
+    const hover = el("rect", { x: CH.l, y: CH.t, width: CH.w - CH.l - CH.r, height: CH.h - CH.t - CH.b, fill: "transparent" }, svg);
+    const cross = el("line", { x1: 0, y1: CH.t, x2: 0, y2: CH.h - CH.b, stroke: css("--text-secondary"), "stroke-width": 1, visibility: "hidden" }, svg);
+    const tip = $("tip");
+    hover.addEventListener("mousemove", (ev) => {
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const tilt = Math.max(0, Math.min(60, ((loc.x - CH.l) / (CH.w - CH.l - CH.r)) * 60));
+      const i = Math.round(tilt / 2.5);
+      const tx = xs(chartData.tilts[i]);
+      cross.setAttribute("x1", tx); cross.setAttribute("x2", tx); cross.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div style="color:var(--text-secondary)">lean ${chartData.tilts[i]}°</div>` + chartData.series.map((ser) =>
+        `<div><span class="sw" style="background:var(${HEAD_VAR[ser.head]})"></span>${M.HEADS[ser.head]}: <b>${ser.values[i] === null ? "no pose" : ser.values[i].toFixed(2) + " mm"}</b></div>`).join("");
+      tip.style.display = "block";
+      const wrap = svg.parentElement.getBoundingClientRect();
+      const left = ev.clientX - wrap.left + 14;
+      tip.style.left = (left + 260 > wrap.width ? left - 290 : left) + "px";
+      tip.style.top = (ev.clientY - wrap.top + 10) + "px";
+    });
+    hover.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+    // legend
+    $("legend").innerHTML = HEAD_ORDER.map((h) => `<span><span class="key" style="background:var(${HEAD_VAR[h]});${h === s.head ? "" : "opacity:.5"}"></span>${M.HEADS[h]}${h === s.head ? " (selected)" : ""}</span>`).join("");
+    // table
+    const rows = [0, 10, 20, 30, 40, 50, 60].map((t) => {
+      const i = Math.round(t / 2.5);
+      return `<tr><td>${t}°</td>` + chartData.series.map((ser) => `<td>${ser.values[i] === null ? "no pose" : ser.values[i].toFixed(2)}</td>`).join("") + "</tr>";
+    }).join("");
+    $("table").innerHTML = `<table><thead><tr><th>Lean</th>${HEAD_ORDER.map((h) => `<th>${M.HEADS[h]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table><p class="note">Best-case tip error, mm, 1 sigma.</p>`;
+  }
+
+  function update() {
+    const s = state();
+    $("tiltV").textContent = `${s.tilt}°`; $("rollV").textContent = `${s.roll}°`; $("leverV").textContent = `${s.lever} mm`;
+    $("aimV").textContent = `${s.aim} mm`; $("tipxV").textContent = `${s.tipx} mm`; $("sigmaV").textContent = s.sigma.toFixed(2); $("fnumV").textContent = `f/${s.fnum}`;
+    const r = M.evaluate(modelOpts(s));
+    drawSide(s); drawCam(s, r); readouts(s, r); drawChart(s);
+  }
+
+  for (const id of ["tilt", "roll", "lever", "head", "camera", "azim", "aim", "tipx", "sigma", "fnum"]) $(id).addEventListener("input", update);
+  document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => { $("tilt").value = b.dataset.tilt; update(); }));
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+  update();
+})();
+</script>
+</body>
+</html>

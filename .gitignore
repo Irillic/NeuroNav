@@ -3,6 +3,13 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
 
+# Personal editor settings
+.vscode/settings.json
+
+# Kept on the local machine only, never pushed (user, 2026-11-26)
+docs/drawings/
+docs/presentations/
+
 # Secrets
 .env
 .env.*
@@ -19,3 +26,6 @@ CLAUDE.local.md
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Office lock files, created while a document is open
+~$*

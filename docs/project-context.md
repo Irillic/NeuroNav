@@ -5,14 +5,15 @@ Background and constraints. Update it when a fact changes. Decisions belong in A
 ## What we are building
 
 - Phase 1 is an application on an Ubuntu-based system that detects and tracks the tip of a pen-like instrument.
-- It will become one component of a surgical assistance system that tracks instruments and assists the surgeon. Laparoscopy and neurosurgery are possible uses. The procedure is not decided.
+- It will become one component of a surgical assistance system that tracks instruments and assists the surgeon. The larger system is for neuro-navigation (user, 2026-11-25). Comparable commercial systems are listed in RN-002. The procedure is not decided.
 - It is not the whole medical device. Design for integration, extension and clear interfaces.
 
 ## Fixed for now
 
 | Item | State |
 |---|---|
-| Camera | Arducam B0576 (Sony IMX662, USB 2.0, UVC). Fixed for the proof of concept, may change later. Capabilities in RN-001. Its 650 nm infrared filter is part of the M12 lens (user, 2026-11-23). |
+| Camera | Not fixed (user, 2026-11-24). A comparison decides between the Arducam B0576 (Sony IMX662, USB 2.0, UVC; RN-001) and the Basler daA3840-45uc (Sony IMX334, USB 3.0, board level; RN-004). If the integrated Arducam is not used, the Basler is the required camera. Both are in hand. The Arducam's 650 nm infrared filter is part of its M12 lens (user, 2026-11-23). The Basler in hand has a lens holder and no filter. Colour is fixed for now; mono may follow. |
+| Lenses in hand | The Arducam's stock 3.9 mm lens, and one M12 "12mm 1/2" IR Mega Lens" (user, 2026-11-24) |
 | Reference platform | Native Ubuntu |
 
 Keep the camera behind a sensor-input interface so that changing it stays contained.
@@ -24,6 +25,13 @@ Operating conditions given by the user on 2026-11-23:
 - Camera to pen tip is about 600 mm.
 - The tip stays within a 5 × 5 cm area. The area is not flat: the tip also moves up and down. The range will be decided after the camera test.
 - The camera looks at the area roughly from above.
+
+Given by the user on 2026-11-24:
+
+- Indoor room light. No light may be added at the camera for the proof of concept (user, 2026-11-25).
+- The proof of concept gives live feedback. Its consumers are not decided. Other subsystems will use it in later phases, so leave room for synchronisation.
+- The camera sits on a lab stand or tripod.
+- Whether the pen may carry electronics, such as LED markers, is not known.
 
 These are not yet requirements.
 
@@ -58,7 +66,8 @@ Existing team experience (C++, Python, JavaScript, TypeScript, Angular, Qt, Node
 - A quality system exists. Its procedures and tools are not yet known to this project.
 - GitHub for source code, GitHub Actions for builds.
 - Build artifacts are moved to test machines by USB or SSD, so each build must identify its source.
-- Developers have a laptop and the camera. The pen is still to be designed (see "Fixed for now"). Hardware-in-the-loop testing is unconfirmed.
+- Developers have a laptop and both cameras. An Ubuntu PC comes later. The pen is still to be designed (see "Fixed for now"). Hardware-in-the-loop testing is unconfirmed.
+- Purchases are possible but slow, so order test parts early.
 
 ## Development machines
 

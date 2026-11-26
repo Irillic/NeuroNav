@@ -12,6 +12,7 @@ Read these when the task needs them. Do not load them all at once.
 |---|---|
 | `docs/project-context.md` | You need constraints, infrastructure, or what is fixed and what is open |
 | `docs/workflow.md` | You are starting a change, choosing a track, or creating a record |
+| `docs/poc-log.md` | You are about to try something, so you can see what was tried and what failed |
 | `docs/environment.md` | You are changing the Claude Code setup |
 | `docs/research/` (RN) | You need evidence already gathered |
 | `docs/requirements/` (REQ) | You need what the system must do |
@@ -23,7 +24,7 @@ Folders are created when their first record is written.
 
 ## Decisions belong to the user
 
-- No sensing approach, algorithm, language, framework or data format is chosen until an accepted ADR says so. Do not assume one.
+- No sensing approach, algorithm, language, framework or data format is chosen until an accepted ADR says so. Do not assume one. A spike may try any of them; trying is not choosing.
 - Before starting a change, propose a track (spike, small or significant) and let the user decide.
 - Do not change the content of an accepted ADR. Write a new one that supersedes it.
 - ADRs are drafted, accepted and superseded only with `/adr`, a skill that only the user can start. If the user asks in other words, ask them to run it.
@@ -37,6 +38,12 @@ Folders are created when their first record is written.
 - Say "done" or "passing" only after running the check in this session, and show the command and result. If you could not run it, say "not verified" and why.
 - Report tracking quality as numbers (error, jitter, latency, dropout) with the dataset and commit. "Works" is not a result.
 - When challenged, check again before agreeing or disagreeing.
+
+## Proof of concept
+
+- The end-to-end demo and software come first; testing is low priority. Details in `docs/workflow.md` under "Proof of concept".
+- Log every attempt, including failures and why, in `docs/poc-log.md`.
+- Update `docs/STATUS.md` at the end of every session.
 
 ## Changing things
 
