@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-25
+Last updated: 2026-11-26
 
 Keep this file under 60 lines. It loads in every session. Move detail to the record it belongs to.
 
@@ -8,6 +8,8 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 - Proof-of-concept mode (user, 2026-11-25): the end-to-end demo and software come first, testing is low priority, and every attempt and failure goes in `docs/poc-log.md`. Rules in `docs/workflow.md` under "Proof of concept".
 - Claude Code environment: increments 1–5 approved by the user, tested on Windows, not yet on Ubuntu. Increments 6 and 7 paused until proof-of-concept code moves to product.
+
+- Basler live-feed spike, C++ and pylon on the Windows laptop (user, 2026-11-26): waiting for IT to install Build Tools and pylon, since the account has no administrator rights. Detail in `spikes/basler-pylon-live/SESSION_NOTES.md`; dependencies in `docs/third-party.md`.
 
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
 - RN-003 (marker options for the pen): accepted by the user.
@@ -32,7 +34,7 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - The pen (RN-005): which lean range to design for (0–30°, 0–45°, 0–60°, or a fixture); whether a 3D printer is available
 - Whether the pen may carry electronics (ask the lead). No light may be added at the camera (user, 2026-11-25); whether that also drops the 850 nm tests in RN-004 is not confirmed
 - How to obtain ground truth for the tip position (RN-002 draft, biggest technical risk). Ask hardware and V&V about CNC, CMM, stages and optical trackers
-- GitHub repository to connect to
+- GitHub repository: the lead asked for the work to be pushed (2026-11-26). To be created with GitHub Desktop, private; company organization or personal account still to be confirmed with the lead. `docs/drawings/` and `docs/presentations/` stay local (user, 2026-11-26)
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
 
 Decided 2026-11-24: third-party software goes in one table, `docs/third-party.md`, with spike-only entries marked. The file is created with the first entry.
