@@ -34,7 +34,7 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - The pen (RN-005): which lean range to design for (0–30°, 0–45°, 0–60°, or a fixture); whether a 3D printer is available
 - Whether the pen may carry electronics (ask the lead). No light may be added at the camera (user, 2026-11-25); whether that also drops the 850 nm tests in RN-004 is not confirmed
 - How to obtain ground truth for the tip position (RN-002 draft, biggest technical risk). Ask hardware and V&V about CNC, CMM, stages and optical trackers
-- GitHub repository: the lead asked for the work to be pushed (2026-11-26). To be created with GitHub Desktop, private; company organization or personal account still to be confirmed with the lead. `docs/drawings/` and `docs/presentations/` stay local (user, 2026-11-26)
+- GitHub repository: https://github.com/Irillic/NeuroNav, private, owned by the company organization (user, 2026-11-26). `main` and `research/rn-004-camera-comparison` pushed; the 7 older branches were already merged into `main` and stay local. Open question: when to merge the research branch into `main` (pull request, user and lead decide). `docs/drawings/` and `docs/presentations/` stay local
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
 
 Decided 2026-11-24: third-party software goes in one table, `docs/third-party.md`, with spike-only entries marked. The file is created with the first entry.
