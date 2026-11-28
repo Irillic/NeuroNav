@@ -4,8 +4,8 @@ One entry per attempt, working or failed, newest at the bottom. The format and r
 
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
-- Tried: nothing built yet. The laptop has no compiler, CMake or pylon, and the account has no administrator rights
-- Result: none yet
-- Outcome: in progress, waiting for IT to install Build Tools and pylon
-- Why / lesson: on this laptop every install that needs administrator rights goes through IT, so ask for everything in one request
+- Tried: IT installed Build Tools 2026 (18.12.1) and pylon 26.10.1. A throwaway CMake project that prints the pylon version was built and run, no commit
+- Result: compiler, CMake and pylon build and run together. `find_package(pylon)` failed until `pylon_DIR` pointed at `Development/CMake/pylon`. Camera not yet seen in pylon Viewer
+- Outcome: in progress, installs working
+- Why / lesson: ask IT for every admin install in one request. Basler's CMake file is not found automatically on Windows, despite the guide; set `pylon_DIR`. pylon's CMake version is 12.5.2, not 26.10
 - Next: steps, decisions and detail in `spikes/basler-pylon-live/SESSION_NOTES.md`
