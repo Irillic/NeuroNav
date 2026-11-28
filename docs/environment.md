@@ -12,7 +12,7 @@ flowchart TB
     SKILLS["<b>Skills: how each task is done</b><br/>research-brief, requirement<br/>Started only by you: adr, module-plan, handoff"]
     LATER["<b>Added later, only when needed</b><br/>verify-tracking skill, format-and-test hook<br/>Language plugin, MCP server, shared plugin<br/>claude-mem, as an isolated trial"]
     CLAUDE["<b>CLAUDE CODE SESSION</b><br/>VS Code, starts in plan mode<br/>Built in: Explore, Plan mode, /verify, /security-review"]
-    GUARD["<b>Local safety</b><br/>Permissions: every tool call<br/>Sandbox: shell commands, Ubuntu only<br/>protect-records hook: file edits"]
+    GUARD["<b>Local safety</b><br/>Permissions: every tool call<br/>Sandbox: not available on Windows<br/>protect-records hook: file edits"]
     REPO["<b>Git repository: source of truth</b><br/>docs/: research, requirements, ADRs, interfaces, risk, STATUS<br/>modules/ and tests: after the first stack ADR<br/>spikes/: disposable experiments<br/>data/: manifests only, recordings stored elsewhere"]
     CHECK["<b>Independent checks: findings only</b><br/>decision-challenger: ADRs and plans<br/>conformance-reviewer: changes against requirements<br/>/code-review, built in: bugs"]
     GATE["<b>GitHub: final gate</b><br/>CI: traceability, protected records, tests,<br/>replay metrics, build ID and checksum<br/>Branch protection"]
@@ -196,7 +196,7 @@ Permissions are not a hard boundary. Known gaps, confirmed by test on Windows wi
 - A program can read a denied file, for example a Node or Python script.
 - A script file can run a command that would otherwise ask, such as `git commit`.
 
-On Ubuntu, the sandbox should cover the first gap for shell commands. This is not tested yet. CI, branch protection and review are the final gate.
+The sandbox does not run on native Windows, the only platform (2026-11-28), so nothing local covers these gaps. Review is the gate for now: CI is not built and `main` is not protected on GitHub.
 
 ## protect-records hook
 
@@ -237,15 +237,7 @@ All machines:
 4. Check `node --version` (18 or later) and `claude --version` (2.1.295 or later). Without Node, every edit is blocked.
 5. Run `node --test .claude/hooks/protect-records.test.mjs`. All tests should pass.
 
-Ubuntu only:
-
-1. Install the sandbox packages: `sudo apt-get install bubblewrap socat`. Install Node.js 18 or later too, and check its version, because some releases ship an older `nodejs` package.
-2. In `~/.claude/settings.json`, set `"sandbox": { "failIfUnavailable": true }`, so Claude Code refuses to start without the sandbox. Never put this in the shared file, because it would stop Claude Code from starting on Windows.
-3. Run `/sandbox` to check that it is active.
-4. Ask Claude to run `touch ~/sandbox-probe`. It should fail with a read-only error.
-5. Check whether the camera is visible to a sandboxed command. Record the result in `docs/STATUS.md`.
-
-On Windows, Claude Code warns at startup that the sandbox is off. This is expected.
+Claude Code warns at startup that the sandbox is off. This is expected.
 
 ## Reference design, not adopted
 

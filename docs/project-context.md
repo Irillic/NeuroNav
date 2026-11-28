@@ -4,7 +4,7 @@ Background and constraints. Update it when a fact changes. Decisions belong in A
 
 ## What we are building
 
-- Phase 1 is an application on an Ubuntu-based system that detects and tracks the tip of a pen-like instrument.
+- Phase 1 is an application that detects and tracks the tip of a pen-like instrument. The proof-of-concept software runs on one Windows laptop.
 - It will become one component of a surgical assistance system that tracks instruments and assists the surgeon. The larger system is for neuro-navigation (user, 2026-11-25). Comparable commercial systems are listed in RN-002. The procedure is not decided.
 - It is not the whole medical device. Design for integration, extension and clear interfaces.
 
@@ -14,7 +14,7 @@ Background and constraints. Update it when a fact changes. Decisions belong in A
 |---|---|
 | Camera | Not fixed (user, 2026-11-24). A comparison decides between the Arducam B0576 (Sony IMX662, USB 2.0, UVC; RN-001) and the Basler daA3840-45uc (Sony IMX334, USB 3.0, board level; RN-004). If the integrated Arducam is not used, the Basler is the required camera. Both are in hand. The Arducam's 650 nm infrared filter is part of its M12 lens (user, 2026-11-23). The Basler in hand has a lens holder and no filter. Colour is fixed for now; mono may follow. |
 | Lenses in hand | The Arducam's stock 3.9 mm lens, and one M12 "12mm 1/2" IR Mega Lens" (user, 2026-11-24) |
-| Reference platform | Native Ubuntu |
+| Platform | The Windows 11 laptop only; Ubuntu is out of scope (user, 2026-11-28). The lead agreed for the proof-of-concept software. The platform for later product work is not confirmed with the lead |
 
 Keep the camera behind a sensor-input interface so that changing it stays contained.
 
@@ -66,11 +66,11 @@ Existing team experience (C++, Python, JavaScript, TypeScript, Angular, Qt, Node
 - A quality system exists. Its procedures and tools are not yet known to this project.
 - GitHub for source code, GitHub Actions for builds.
 - Build artifacts are moved to test machines by USB or SSD, so each build must identify its source.
-- Developers have a laptop and both cameras. An Ubuntu PC comes later. The pen is still to be designed (see "Fixed for now"). Hardware-in-the-loop testing is unconfirmed.
+- Developers have a Windows laptop and both cameras. The laptop account has no administrator rights, so IT does such installs. The pen is still to be designed (see "Fixed for now"). Hardware-in-the-loop testing is unconfirmed.
 - Purchases are possible but slow, so order test parts early.
 
 ## Development machines
 
-- The same Claude Code setup must work on different computers.
+- The proof of concept uses one Windows laptop (user, 2026-11-28). Keep the Claude Code setup in git so it can move to another computer.
 - Languages, tools and frameworks may change during development.
 - No development container for now. Revisit after the stack ADR.

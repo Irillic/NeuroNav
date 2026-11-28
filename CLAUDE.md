@@ -1,6 +1,6 @@
 # Tracking
 
-Phase 1 of a future surgical assistance system: an Ubuntu application that tracks the tip of a pen-like instrument. It is a research prototype and one subsystem of a larger device, so interfaces and later integration matter.
+Phase 1 of a future surgical assistance system: an application that tracks the tip of a pen-like instrument. The proof of concept runs on one Windows laptop. It is a research prototype and one subsystem of a larger device, so interfaces and later integration matter.
 
 Current state: @docs/STATUS.md
 
@@ -67,9 +67,10 @@ Folders are created when their first record is written.
 
 ## Machines
 
-- Native Ubuntu is the reference platform. Other computers are secondary.
-- Keep shared configuration portable: forward slashes, LF endings, no assumptions about one operating system.
-- Timing, camera and sandbox results count only when measured on Ubuntu. Label any others.
+- The Windows laptop is the only platform. Ubuntu is out of scope (user, 2026-11-28; lead agreed for the proof-of-concept software).
+- Keep forward slashes and LF endings in shared files.
+- Timing and camera results count only when measured on that laptop, with its power settings recorded. Label any others.
+- There is no sandbox on native Windows, so shell commands rely on permissions, hooks and review.
 
 ## Git
 

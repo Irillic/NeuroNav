@@ -9,7 +9,7 @@ These notes are the detailed record for this folder: setup, decisions, commands,
 ## Context
 
 - Track: spike. The whole proof of concept runs on the spike track (`docs/workflow.md`). Trying C++ and pylon here does not choose them for the product; that needs an ADR.
-- Machine: Windows 11 Enterprise laptop, the project's stand-in. The reference machine is Ubuntu, so every frame-rate or timing number recorded here is labelled "Windows laptop, not reference".
+- Machine: Windows 11 Enterprise laptop, the only platform since 2026-11-28. Every frame-rate or timing number recorded here names this laptop and its power settings.
 - Camera: Basler daA3840-45uc. Colour, USB 3.0 (Micro-B connector), Sony IMX334 sensor, 3840 × 2160 pixels, up to 45 fps at 8 bit. Facts and sources in `docs/research/RN-004-camera-architecture-comparison.md`.
 
 ## Decisions
@@ -21,8 +21,9 @@ These notes are the detailed record for this folder: setup, decisions, commands,
 | 2026-11-26 | Code lives in `spikes/basler-pylon-live/` | Claude proposed, user did not object | Project rule: spike code lives in `spikes/`, and product code must not import from it |
 | 2026-11-26 | One IT request for both installs (compiler and pylon) | Claude proposed | Both need administrator rights |
 | 2026-11-26 | Build with CMake | Claude proposed | The same build description works on Windows and Ubuntu, and pylon supports CMake directly |
+| 2026-11-28 | The Windows laptop is the only platform; Ubuntu is out of scope | User; lead agreed for the proof-of-concept software | Replaces the earlier stand-in arrangement |
 
-Open, decided when we reach it: how to show live frames. pylon's own image window is the simplest on Windows. On Ubuntu it is not available (Assumption: Basler's samples compile `DisplayImage` only on Windows builds; seen in a search summary only), so the Ubuntu version will need another library.
+Open, decided when we reach it: how to show live frames. pylon's own image window is the simplest on Windows.
 
 ## Starting state (2026-11-26)
 
@@ -42,8 +43,8 @@ Checked with PowerShell on the laptop (`Get-Command`, `vswhere`, `Test-Path`, `G
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Install the C++ compiler and CMake | Waiting for IT |
-| 2 | Install pylon; see the camera in pylon Viewer | Waiting for IT |
+| 1 | Install the C++ compiler and CMake | Done 2026-11-26, checked (see "Install check") |
+| 2 | Install pylon; see the camera in pylon Viewer | pylon installed and checked 2026-11-26. Camera in pylon Viewer: not yet checked (camera not connected) |
 | 3 | Program 1: list the connected cameras (first CMake build, pylon's core objects) | Not started |
 | 4 | Program 2: grab 100 frames; print size, camera timestamps, frame rate | Not started |
 | 5 | Program 3: live display (includes how a colour sensor's raw image becomes RGB) | Not started |
@@ -68,7 +69,7 @@ Why each part:
 - **pylon Developer profile**: the pylon headers (`.h`), import libraries (`.lib`) and DLLs that our code builds and runs against, plus pylon Viewer.
 - **USB interface**: the USB3 Vision driver that lets Windows talk to the camera.
 
-### Checks after IT has installed (to run, not yet run)
+### Checks to run after IT has installed (results in "Install check" below)
 
 1. Open **Developer PowerShell for VS** from the Start menu. A normal PowerShell does not know where the compiler is; this one sets `PATH`, `INCLUDE` and `LIB` first.
    - `cl` should print "Microsoft (R) C/C++ Optimizing Compiler" and a version.
@@ -79,6 +80,36 @@ Why each part:
 
 Record here: the exact pylon version installed, the Visual Studio version, the `PYLON_DEV_DIR` value, and what pylon Viewer showed.
 
+### Install check (2026-11-26, run by Claude)
+
+What IT installed, read from `vswhere.exe`, the Windows uninstall registry, and the tools' own version output:
+
+| Item | Result |
+|---|---|
+| Build Tools | Visual Studio Build Tools 2026, version 18.12.1, in `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools` |
+| Components | `VCTools` workload, MSVC x64/x86, C++ CMake tools, Windows 11 SDK 26100 and Windows 10 SDK: all installed |
+| Compiler | `cl` prints "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37029 for x64" (run after `vcvars64.bat`) |
+| CMake, Ninja | CMake 4.3.1-msvc1 and Ninja 1.13.2, both bundled with the Build Tools |
+| pylon | "Basler pylon 26.10.1", installed 2026-11-26. C++ SDK 12.5.2.1565, pylon Viewer 15.3.1 |
+| USB camera driver | "Windows Driver Package - Basler (plnu3v) PylonUSB", 11.4.0.1020 |
+| `PYLON_DEV_DIR` | `C:\Program Files\Basler\pylon\Development\`, set for the whole machine |
+| pylon DLLs on `PATH` | `C:\Program Files\Basler\pylon\Runtime\x64\` is on the machine `PATH` |
+| Development files | Headers (`include\pylon\PylonIncludes.h`, `PylonGUIIncludes.h`), import libraries in `lib\x64`, samples in `Samples`, CMake files in `CMake\pylon` |
+| USB 3 ports | The laptop has AMD USB 3.10 xHCI controllers and USB4 |
+| Camera | Seen by Windows once, with the pylon driver ("Basler USB3 Vision Camera", serial 40314045). Not connected during the check |
+
+Build test: a throwaway project in Claude's temporary folder (not in this folder), whose program only prints the pylon version. Run from a Developer environment (`vcvars64.bat`), generator Ninja, Release:
+
+| Attempt | Command (shortened) | Result |
+|---|---|---|
+| A | `cmake -S . -B build -G Ninja` with `find_package(pylon REQUIRED)` | Failed: "Could not find a package configuration file provided by "pylon"" |
+| B | Same, plus `-DCMAKE_PREFIX_PATH=C:/Program Files/Basler/pylon/Development` | Failed: same error |
+| C | Same, plus `-Dpylon_DIR=C:/Program Files/Basler/pylon/Development/CMake/pylon` | Configured ("pylon package version 12.5.2.1565"), compiled, linked, and the program printed `pylon version: 12.5.2.1565` |
+
+What the build test proves: the compiler, CMake, pylon headers, pylon import libraries and pylon DLLs work together, and Visual Studio 2026's compiler links against pylon libraries built with the Visual Studio 2019 toolset (`GenApi_MD_VC142...lib`). It does not prove that the camera works; that is the pylon Viewer check.
+
+Still to do: plug in the camera and see a live picture in pylon Viewer (check 4 above).
+
 ## Concepts
 
 Filled in as each step is reached.
@@ -88,11 +119,16 @@ Filled in as each step is reached.
 | Date | Issue | Cause | What we did |
 |---|---|---|---|
 | 2026-11-26 | Cannot install the compiler or pylon | Account has no administrator rights on the laptop | Prepared one IT request for both |
-| 2026-11-26 | Sources disagree on the latest pylon version (26.10 or 26.09) | A search summary may be out of date; the Basler page read directly lists 26.10 | Ask IT for the newest version; record the exact one installed |
+| 2026-11-26 | Sources disagree on the latest pylon version (26.10 or 26.09) | A search summary may be out of date; the Basler page read directly lists 26.10 | Asked IT for the newest. Installed: 26.10.1 |
+| 2026-11-26 | `find_package(pylon)` fails, even with `CMAKE_PREFIX_PATH` set to the Development folder. Basler's guide says the file "will be found automatically" | pylon puts `pylon-config.cmake` in `Development\CMake\pylon`, which is not one of the subfolders CMake searches under a prefix, and the installer registers nothing with CMake | Point CMake at the folder directly: `pylon_DIR` = `$ENV{PYLON_DEV_DIR}/CMake/pylon`. Worked (build test C) |
+| 2026-11-26 | pylon's CMake package version is 12.5.2, not 26.10 | The suite (26.10.1) and the C++ SDK inside it (12.5.2) have separate version numbers | Write `find_package(pylon 12 REQUIRED)` or no version; `find_package(pylon 26 ...)` would fail |
+| 2026-11-26 | `PYLON_DEV_DIR` and pylon's `PATH` entry are missing in programs that were open before the install (VS Code, its terminals, Claude's shell) | Windows gives each program the environment it had when it started | Close VS Code completely and reopen it (or sign out and back in) |
+| 2026-11-26 | IT installed the whole pylon suite, not only the Developer profile with USB | Not known; perhaps the installer's default | Extra parts not used by this spike: GigE Vision network driver (bound to the Ethernet and Wi-Fi adapters), frame grabber and CoaXPress support, CodeMeter Runtime 8.41a (a service running at start-up; licensing for pylon vTools), vTool Creator SDK, .NET package, pypylon samples. Left as installed; ask IT if any of it causes trouble |
+| 2026-11-26 | pylon's CMake files define Release targets only (`pylon-targets-release.cmake`, no Debug file) | Basler ships release DLLs only | Build this spike as Release or RelWithDebInfo. Whether a Debug build works against the release DLLs is not tested (Assumption: avoid it for now) |
 
 ## Measurements
 
-None yet. Each entry needs: what was measured, the numbers with units, camera settings, the commit, and the label "Windows laptop, not reference".
+None yet. Each entry needs: what was measured, the numbers with units, camera settings, the commit, and the laptop's power settings.
 
 ## Sources
 
@@ -100,7 +136,6 @@ None yet. Each entry needs: what was measured, the numbers with units, camera se
 |---|---|---|
 | Basler, pylon Software Suite: https://docs.baslerweb.com/pylon-software-suite | Latest version 26.10; Windows 10/11 64 bit and Ubuntu 20.04 or newer; 4 GB RAM, 2 GB disk | 2026-11-26, page version 139 |
 | Basler, Software Installation (Windows): https://docs.baslerweb.com/software-installation-(windows) | Installer steps; interfaces chosen during install. The page does not say whether administrator rights are needed | 2026-11-26 |
-| Basler, Software Installation (Linux): https://docs.baslerweb.com/software-installation-(linux) | For the later Ubuntu move: `.deb` packages, details in a separate INSTALL file | 2026-11-26 |
 | Basler, pylon C++ Programmer's Guide: https://docs.baslerweb.com/pylonapi/cpp/pylon_programmingguide | CMake (`find_package(pylon)`, `pylon::pylon`, CMake 3.14 or newer), grab loop, `PylonAutoInitTerm`, `GenericException` | 2026-11-26 |
 | Microsoft, Build Tools workload and component IDs: https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-build-tools | `VCTools` workload; CMake tools are a recommended component | 2026-11-26 |
 | Microsoft, command-line install parameters: https://learn.microsoft.com/en-us/visualstudio/install/use-command-line-parameters-to-install-visual-studio | `--add`, `--includeRecommended`, `--passive`, `--wait` | 2026-11-26 |
