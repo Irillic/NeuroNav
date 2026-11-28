@@ -10,6 +10,9 @@ CLAUDE.local.md
 docs/drawings/
 docs/presentations/
 
+# Personal learning notes, kept local (user, 2026-11-28)
+docs/learning/
+
 # Secrets
 .env
 .env.*

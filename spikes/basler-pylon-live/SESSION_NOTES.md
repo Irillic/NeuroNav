@@ -9,7 +9,7 @@ These notes are the detailed record for this folder: setup, decisions, commands,
 ## Context
 
 - Track: spike. The whole proof of concept runs on the spike track (`docs/workflow.md`). Trying C++ and pylon here does not choose them for the product; that needs an ADR.
-- Machine: Windows 11 Enterprise laptop, the project's stand-in. The reference machine is Ubuntu, so every frame-rate or timing number recorded here is labelled "Windows laptop, not reference".
+- Machine: Windows 11 Enterprise laptop, the only platform since 2026-11-28. Every frame-rate or timing number recorded here names this laptop and its power settings.
 - Camera: Basler daA3840-45uc. Colour, USB 3.0 (Micro-B connector), Sony IMX334 sensor, 3840 × 2160 pixels, up to 45 fps at 8 bit. Facts and sources in `docs/research/RN-004-camera-architecture-comparison.md`.
 
 ## Decisions
@@ -21,8 +21,9 @@ These notes are the detailed record for this folder: setup, decisions, commands,
 | 2026-11-26 | Code lives in `spikes/basler-pylon-live/` | Claude proposed, user did not object | Project rule: spike code lives in `spikes/`, and product code must not import from it |
 | 2026-11-26 | One IT request for both installs (compiler and pylon) | Claude proposed | Both need administrator rights |
 | 2026-11-26 | Build with CMake | Claude proposed | The same build description works on Windows and Ubuntu, and pylon supports CMake directly |
+| 2026-11-28 | The Windows laptop is the only platform; Ubuntu is out of scope | User; lead agreed for the proof-of-concept software | Replaces the earlier stand-in arrangement |
 
-Open, decided when we reach it: how to show live frames. pylon's own image window is the simplest on Windows. On Ubuntu it is not available (Assumption: Basler's samples compile `DisplayImage` only on Windows builds; seen in a search summary only), so the Ubuntu version will need another library.
+Open, decided when we reach it: how to show live frames. pylon's own image window is the simplest on Windows.
 
 ## Starting state (2026-11-26)
 
@@ -127,7 +128,7 @@ Filled in as each step is reached.
 
 ## Measurements
 
-None yet. Each entry needs: what was measured, the numbers with units, camera settings, the commit, and the label "Windows laptop, not reference".
+None yet. Each entry needs: what was measured, the numbers with units, camera settings, the commit, and the laptop's power settings.
 
 ## Sources
 
@@ -135,7 +136,6 @@ None yet. Each entry needs: what was measured, the numbers with units, camera se
 |---|---|---|
 | Basler, pylon Software Suite: https://docs.baslerweb.com/pylon-software-suite | Latest version 26.10; Windows 10/11 64 bit and Ubuntu 20.04 or newer; 4 GB RAM, 2 GB disk | 2026-11-26, page version 139 |
 | Basler, Software Installation (Windows): https://docs.baslerweb.com/software-installation-(windows) | Installer steps; interfaces chosen during install. The page does not say whether administrator rights are needed | 2026-11-26 |
-| Basler, Software Installation (Linux): https://docs.baslerweb.com/software-installation-(linux) | For the later Ubuntu move: `.deb` packages, details in a separate INSTALL file | 2026-11-26 |
 | Basler, pylon C++ Programmer's Guide: https://docs.baslerweb.com/pylonapi/cpp/pylon_programmingguide | CMake (`find_package(pylon)`, `pylon::pylon`, CMake 3.14 or newer), grab loop, `PylonAutoInitTerm`, `GenericException` | 2026-11-26 |
 | Microsoft, Build Tools workload and component IDs: https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-build-tools | `VCTools` workload; CMake tools are a recommended component | 2026-11-26 |
 | Microsoft, command-line install parameters: https://learn.microsoft.com/en-us/visualstudio/install/use-command-line-parameters-to-install-visual-studio | `--add`, `--includeRecommended`, `--passive`, `--wait` | 2026-11-26 |

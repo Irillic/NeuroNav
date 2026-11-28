@@ -1,19 +1,20 @@
 # Status
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
 Keep this file under 60 lines. It loads in every session. Move detail to the record it belongs to.
 
 ## Now
 
+- Windows only (user, 2026-11-28; lead agreed for the proof-of-concept software): this laptop is the platform and Ubuntu is out of scope. RN-001, RN-002, RN-004, RN-005 and HAZ-001 still mention Ubuntu or Linux; drafts are to be revised, accepted records stay unchanged.
 - Proof-of-concept mode (user, 2026-11-25): the end-to-end demo and software come first, testing is low priority, and every attempt and failure goes in `docs/poc-log.md`. Rules in `docs/workflow.md` under "Proof of concept".
-- Claude Code environment: increments 1–5 approved by the user, tested on Windows, not yet on Ubuntu. Increments 6 and 7 paused until proof-of-concept code moves to product.
+- Claude Code environment: increments 1–5 approved by the user, tested on Windows. Increments 6 and 7 paused until proof-of-concept code moves to product.
 
 - Basler live-feed spike, C++ and pylon on the Windows laptop (user, 2026-11-26): Build Tools 2026 and pylon 26.10.1 installed by IT and checked by a test build; next, the camera in pylon Viewer, then Program 1 (the user writes the code). Detail in `spikes/basler-pylon-live/SESSION_NOTES.md`; dependencies in `docs/third-party.md`.
 
 - GitHub: https://github.com/Irillic/NeuroNav, private, owned by the company organization (user, 2026-11-26). PR #1 merged the research branch into `main` on 2026-11-26. `main` is not protected on GitHub for now (lead, 2026-11-26); the rule to work on a branch, not on `main`, still applies. `docs/drawings/` and `docs/presentations/` stay local.
 
-- Maths learning notes for the user (2026-11-27): `docs/learning/maths/`, 15 files from foundations to stereo, with practice questions and answers. Learning material, not records; Python snippets do not choose a language. Not yet committed; whether they go to GitHub is the user's call.
+- Maths learning notes for the user (2026-11-27): `docs/learning/maths/`, 15 files from foundations to stereo, with practice questions and answers. Learning material, not records; Python snippets do not choose a language. Kept local, not in git (user, 2026-11-28).
 - RN-001 (camera capabilities and what they mean for the pen): accepted by the user.
 - RN-003 (marker options for the pen): accepted by the user.
 - RN-004 (Arducam B0576 or Basler daA3840-45uc): draft, for review. The camera is no longer fixed; both are in hand.
@@ -25,7 +26,7 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 
 1. End-to-end demo as a spike: camera, find the pen, tip position, live display
 2. Spike parts (list in RN-004): ordering in progress (user, 2026-11-24)
-3. Camera spike (RN-001, RN-003, RN-004): both cameras through the same 12 mm lens, visible and 850 nm, once the Ubuntu PC is available
+3. Camera spike (RN-001, RN-003, RN-004): both cameras through the same 12 mm lens, visible and 850 nm, on the Windows laptop
 4. Simple tip-accuracy measurement against a few known points (RN-002)
 5. Later, when work moves to product: increments 6 and 7, then the first real ADR (camera, lens, filter and markers)
 
@@ -38,17 +39,12 @@ Keep this file under 60 lines. It loads in every session. Move detail to the rec
 - Whether the pen may carry electronics (ask the lead). No light may be added at the camera (user, 2026-11-25); whether that also drops the 850 nm tests in RN-004 is not confirmed
 - How to obtain ground truth for the tip position (RN-002 draft, biggest technical risk). Ask hardware and V&V about CNC, CMM, stages and optical trackers
 - Whether CI can reach physical hardware (ask the hardware and V&V teams)
+- Camera timestamps on Windows: RN-001 relies on Linux behaviour, so check again
+- RN-004 lists a Linux driver among its criteria; only the user can change it
 
 Decided 2026-11-24: third-party software goes in one table, `docs/third-party.md`, with spike-only entries marked. The file is created with the first entry.
 
 Decided 2026-11-25: the whole proof of concept, camera spike included, runs on the spike track.
-
-## To check on Ubuntu
-
-Steps are in `docs/environment.md` under "Set up each machine".
-
-- Whether the sandbox starts, and whether the camera is visible inside it
-- That permission rules and hooks behave the same as on Windows
 
 ## Trials and reviews
 
