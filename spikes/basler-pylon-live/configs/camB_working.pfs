@@ -1,0 +1,193 @@
+# {05D8C294-F295-4dfb-9D01-096BD04049F4}
+# GenApi persistence file (version 3.5.0)
+# Device = Basler::du1_imx334c -- Basler USB3 Vision camera interface -- Device version = 1.0.0 -- Product GUID = 1747613f-a028-3501-8788-5b6ab26bb494 -- Product version GUID = 4548942b-e508-3bd6-b635-7222842546d7
+ReverseX	0
+ReverseY	0
+Width	3840
+Height	2160
+OffsetX	12
+OffsetY	8
+PixelFormat	BayerRG8
+TestPattern	Off
+BslAcquisitionStopMode	AbortExposure
+ExposureTime	{ExposureTimeSelector=Common}	20148.0
+ExposureTimeSelector	Common
+ExposureAuto	Off
+ExposureMode	Timed
+BslSensorBitDepthMode	Auto
+AcquisitionFrameRate	100.0
+AcquisitionFrameRateEnable	0
+TriggerMode	{TriggerSelector=FrameBurstStart}	Off
+TriggerMode	{TriggerSelector=FrameBurstEnd}	Off
+TriggerMode	{TriggerSelector=FrameBurstActive}	Off
+TriggerMode	{TriggerSelector=FrameStart}	Off
+TriggerMode	{TriggerSelector=FrameEnd}	Off
+TriggerMode	{TriggerSelector=FrameActive}	Off
+TriggerMode	{TriggerSelector=ExposureStart}	Off
+TriggerMode	{TriggerSelector=ExposureEnd}	Off
+TriggerMode	{TriggerSelector=ExposureActive}	Off
+TriggerSelector	FrameStart
+TriggerSource	{TriggerSelector=FrameBurstStart}	Software
+TriggerSource	{TriggerSelector=FrameBurstEnd}	Software
+TriggerSource	{TriggerSelector=FrameBurstActive}	Line1
+TriggerSource	{TriggerSelector=FrameStart}	Software
+TriggerSource	{TriggerSelector=FrameEnd}	Software
+TriggerSource	{TriggerSelector=FrameActive}	Line1
+TriggerSource	{TriggerSelector=ExposureStart}	Software
+TriggerSource	{TriggerSelector=ExposureEnd}	Software
+TriggerSource	{TriggerSelector=ExposureActive}	Line1
+TriggerSelector	FrameStart
+TriggerActivation	{TriggerSelector=FrameBurstActive}	LevelHigh
+TriggerActivation	{TriggerSelector=FrameActive}	LevelHigh
+TriggerActivation	{TriggerSelector=ExposureActive}	LevelHigh
+TriggerDelay	{TriggerSelector=FrameBurstStart}	0.0
+TriggerDelay	{TriggerSelector=FrameBurstEnd}	0.0
+TriggerDelay	{TriggerSelector=FrameBurstActive}	0.0
+TriggerDelay	{TriggerSelector=FrameStart}	0.0
+TriggerDelay	{TriggerSelector=FrameEnd}	0.0
+TriggerDelay	{TriggerSelector=FrameActive}	0.0
+TriggerDelay	{TriggerSelector=ExposureStart}	0.0
+TriggerDelay	{TriggerSelector=ExposureEnd}	0.0
+TriggerDelay	{TriggerSelector=ExposureActive}	0.0
+TriggerSelector	FrameStart
+BslAcquisitionBurstMode	Standard
+AcquisitionBurstFrameCount	1
+AutoTargetBrightness	0.500
+AutoFunctionProfile	MinimizeGain
+AutoGainLowerLimit	0.000
+AutoGainUpperLimit	24.000
+AutoExposureTimeLowerLimit	1.0
+AutoExposureTimeUpperLimit	100000.0
+AutoFunctionROIWidth	{AutoFunctionROISelector=ROI1}	3840
+AutoFunctionROIWidth	{AutoFunctionROISelector=ROI2}	3840
+AutoFunctionROISelector	ROI1
+AutoFunctionROIHeight	{AutoFunctionROISelector=ROI1}	2160
+AutoFunctionROIHeight	{AutoFunctionROISelector=ROI2}	2160
+AutoFunctionROISelector	ROI1
+AutoFunctionROIOffsetX	{AutoFunctionROISelector=ROI1}	12
+AutoFunctionROIOffsetX	{AutoFunctionROISelector=ROI2}	12
+AutoFunctionROISelector	ROI1
+AutoFunctionROIOffsetY	{AutoFunctionROISelector=ROI1}	8
+AutoFunctionROIOffsetY	{AutoFunctionROISelector=ROI2}	8
+AutoFunctionROISelector	ROI1
+AutoFunctionROIUseBrightness	{AutoFunctionROISelector=ROI1}	1
+AutoFunctionROIUseBrightness	{AutoFunctionROISelector=ROI2}	0
+AutoFunctionROISelector	ROI1
+AutoFunctionROIUseWhiteBalance	{AutoFunctionROISelector=ROI1}	0
+AutoFunctionROIUseWhiteBalance	{AutoFunctionROISelector=ROI2}	1
+AutoFunctionROISelector	ROI1
+AutoFunctionROIHighlight	{AutoFunctionROISelector=ROI1}	0
+AutoFunctionROIHighlight	{AutoFunctionROISelector=ROI2}	0
+AutoFunctionROISelector	ROI1
+Gain	{GainSelector=All}	0.000
+GainSelector	All
+GainAuto	{GainSelector=All}	Off
+GainSelector	All
+BlackLevel	{BlackLevelSelector=All}	0.000
+BlackLevelSelector	All
+Gamma	1.0000
+DigitalShift	0
+BslColorSpace	sRgb
+BslLightSourcePreset	Daylight6500K
+BslLightSourcePresetFeatureEnable	{BslLightSourcePresetFeatureSelector=WhiteBalance}	1
+BslLightSourcePresetFeatureEnable	{BslLightSourcePresetFeatureSelector=ColorTransformation}	1
+BslLightSourcePresetFeatureEnable	{BslLightSourcePresetFeatureSelector=ColorAdjustment}	1
+BslLightSourcePresetFeatureSelector	WhiteBalance
+BslHue	0.0
+BslSaturation	1.000
+BslBrightness	0.000
+BslContrastMode	Linear
+BslContrast	0.000
+BslDemosaicingMode	Auto
+BalanceRatio	{BalanceRatioSelector=Red}	1.0000
+BalanceRatio	{BalanceRatioSelector=Green}	1.1658
+BalanceRatio	{BalanceRatioSelector=Blue}	1.0815
+BalanceRatioSelector	Red
+BalanceWhiteAuto	Off
+LineInverter	{LineSelector=Line1}	0
+LineInverter	{LineSelector=Line2}	0
+LineInverter	{LineSelector=Line3}	0
+LineInverter	{LineSelector=Line4}	0
+LineSelector	Line1
+BslLineConnection	{LineSelector=Line1}	ConnectionOff
+BslLineConnection	{LineSelector=Line2}	ConnectionOff
+BslLineConnection	{LineSelector=Line3}	ConnectionOff
+BslLineConnection	{LineSelector=Line4}	ConnectionOff
+LineSelector	Line1
+LineMode	{LineSelector=Line1}	Input
+LineMode	{LineSelector=Line2}	Input
+LineMode	{LineSelector=Line3}	Input
+LineMode	{LineSelector=Line4}	Input
+LineSelector	Line1
+BslInputFilterTime	{LineSelector=Line1}	0.00
+BslInputFilterTime	{LineSelector=Line2}	0.00
+BslInputFilterTime	{LineSelector=Line3}	0.00
+BslInputFilterTime	{LineSelector=Line4}	0.00
+LineSelector	Line1
+BslInputHoldOffTime	{LineSelector=Line1}	0.00
+BslInputHoldOffTime	{LineSelector=Line2}	0.00
+BslInputHoldOffTime	{LineSelector=Line3}	0.00
+BslInputHoldOffTime	{LineSelector=Line4}	0.00
+LineSelector	Line1
+LineSource	{LineSelector=Line1}	Off
+LineSource	{LineSelector=Line2}	Off
+LineSource	{LineSelector=Line3}	Off
+LineSource	{LineSelector=Line4}	Off
+LineSelector	Line1
+UserOutputValue	{UserOutputSelector=UserOutput1}	0
+UserOutputValue	{UserOutputSelector=UserOutput2}	0
+UserOutputValue	{UserOutputSelector=UserOutput3}	0
+UserOutputValue	{UserOutputSelector=UserOutput4}	0
+UserOutputSelector	UserOutput1
+BslTwiBitrate	Bitrate100kbps
+BslTwiTargetAddress	0x0
+CounterEventSource	{CounterSelector=Counter1}	Off
+CounterEventSource	{CounterSelector=Counter2}	Off
+CounterSelector	Counter1
+CounterResetSource	{CounterSelector=Counter1}	Off
+CounterResetSource	{CounterSelector=Counter2}	Off
+CounterSelector	Counter1
+CounterTriggerSource	{CounterSelector=Counter1}	Off
+CounterTriggerSource	{CounterSelector=Counter2}	Off
+CounterSelector	Counter1
+CounterDuration	{CounterSelector=Counter1}	4294967295
+CounterDuration	{CounterSelector=Counter2}	4294967295
+CounterSelector	Counter1
+TimerTriggerSource	{TimerSelector=Timer1}	Off
+TimerTriggerSource	{TimerSelector=Timer2}	Off
+TimerSelector	Timer1
+TimerDelay	{TimerSelector=Timer1}	0.00
+TimerDelay	{TimerSelector=Timer2}	0.00
+TimerSelector	Timer1
+TimerDuration	{TimerSelector=Timer1}	10.00
+TimerDuration	{TimerSelector=Timer2}	10.00
+TimerSelector	Timer1
+TimerTriggerArmDelay	{TimerSelector=Timer1}	0.00
+TimerTriggerArmDelay	{TimerSelector=Timer2}	0.00
+TimerSelector	Timer1
+ChunkModeActive	0
+ChunkEnable	{ChunkSelector=AutoBrightnessStatus}	0
+ChunkEnable	{ChunkSelector=CounterValue}	0
+ChunkEnable	{ChunkSelector=ExposureTime}	0
+ChunkEnable	{ChunkSelector=FrameID}	0
+ChunkEnable	{ChunkSelector=Gain}	0
+ChunkEnable	{ChunkSelector=LineStatusAll}	0
+ChunkEnable	{ChunkSelector=PayloadCRC16}	0
+ChunkEnable	{ChunkSelector=Timestamp}	0
+ChunkSelector	AutoBrightnessStatus
+EventNotification	{EventSelector=ExposureEnd}	Off
+EventNotification	{EventSelector=FrameStart}	Off
+EventNotification	{EventSelector=FrameTriggerMissed}	Off
+EventNotification	{EventSelector=Overrun}	Off
+EventNotification	{EventSelector=TemperatureStatusChanged}	Off
+EventNotification	{EventSelector=Test}	On
+EventSelector	ExposureEnd
+UserDefinedValue	{UserDefinedValueSelector=Value1}	0
+UserDefinedValue	{UserDefinedValueSelector=Value2}	0
+UserDefinedValue	{UserDefinedValueSelector=Value3}	0
+UserDefinedValue	{UserDefinedValueSelector=Value4}	0
+UserDefinedValue	{UserDefinedValueSelector=Value5}	0
+UserDefinedValueSelector	Value1
+DeviceIndicatorMode	Active
+DeviceLinkThroughputLimitMode	Off
+DeviceLinkThroughputLimit	160000000
