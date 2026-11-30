@@ -17,6 +17,8 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 | Programs opened before an install do not see new environment variables (`PYLON_DEV_DIR`, `PATH`) | Restart VS Code completely after an install | 2026-11-26 |
 | The laptop account has no administrator rights | Ask IT for every admin install in one request | 2026-11-26 |
 | `git mv` of a folder fails with "Permission denied" when another program holds it open | Close the program, or move the files one at a time | 2026-11-30 |
+| The GitHub CLI (`gh`) is not installed on the laptop, so Claude cannot open or edit pull requests | Open the pull request from the link `git push` prints; Claude gives the description in chat | 2026-11-30 |
+| `git pull --ff-only` on `main` failed with "Cannot fast-forward to multiple branches" (cause not found; upstream settings normal) | `git fetch origin`, then `git merge --ff-only origin/main` | 2026-11-30 |
 
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
@@ -49,3 +51,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: done, pending the user's review and merge
 - Why / lesson: most of the confusion came from two rule sets on top of each other (the product process and "PoC mode"); the fix was to archive one, not to add a third. `git mv` of a folder failed on Windows with "Permission denied" because another program held the folder open; moving the files one at a time worked
 - Next: merge the reset; start M2 (OpenCV, Program 1)
+
+## 2026-11-30: project reset merged; learning from mistakes added [setup]
+- Goal: finish the reset (entry above) and make repeated mistakes visible
+- Did: added "Known pitfalls" (this file), "Rules from past mistakes" (`docs/coding-guide.md`) and a repeat check in `/wrap-up` (D-25). PR #4 merged into `main` (`cb55961`); branch `docs/project-reset` deleted locally and on GitHub
+- Result: `main` matches GitHub at `cb55961`; no uncommitted work. `/wrap-up` used for the first time in this session; `code-reviewer` not yet run (no code to review)
+- Outcome: done
+- Why / lesson: `gh` is not installed, so the pull request was opened by the user from the push link. `git pull --ff-only` failed with "Cannot fast-forward to multiple branches"; `git merge --ff-only origin/main` worked (both now in Known pitfalls). Two slips by Claude, both corrected in the session: a README described the pen model before the file was read, and line counts were quoted before they were counted. Both break existing `CLAUDE.md` evidence rules; first occurrence, so no new rule
+- Next: M2 on a new branch `milestone/m2-<purpose>`: OpenCV without administrator rights, then Program 1
