@@ -1,5 +1,5 @@
 // Reproduces the derived figures D1-D7 of RN-005 from pen_model.js.
-// Run from the repository root:  node spikes/rn-005-pen-model/derived_figures.js
+// Run from the repository root:  node experiments/rn-005-pen-model/derived_figures.js
 // Needs only Node.js (18 or later). The Monte Carlo check uses random numbers,
 // so its last digit can differ between runs; everything else is deterministic.
 // All results are best-case model figures: Assumptions until measured (RN-005).

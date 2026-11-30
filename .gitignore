@@ -10,8 +10,9 @@ CLAUDE.local.md
 docs/drawings/
 docs/presentations/
 
-# Personal learning notes, kept local (user, 2026-11-28)
+# Personal learning notes, kept local (user, 2026-11-28; D-13, D-24)
 docs/learning/
+/basler_camera_ecosystem_notes.md
 
 # Secrets
 .env
@@ -23,7 +24,7 @@ docs/learning/
 # Recordings are stored outside git. Only their manifests are tracked.
 /data/recordings/
 
-# Build output patterns are added after the stack ADR.
+# Build output patterns are added with the first code in app/, one block per language.
 
 # Operating system files
 .DS_Store

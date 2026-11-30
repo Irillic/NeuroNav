@@ -1,5 +1,5 @@
-# Same line endings on Ubuntu and Windows, whatever core.autocrlf is set to.
-# Scripts with CRLF endings fail on Ubuntu.
+# LF line endings in shared files, whatever core.autocrlf is set to,
+# so files stay portable if another platform is added later.
 * text=auto eol=lf
 
 # Windows-only scripts need CRLF

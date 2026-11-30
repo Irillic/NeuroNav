@@ -1,5 +1,7 @@
 # Basler live feed with C++ and pylon: session notes
 
+> **Note (2026-11-30, project reset).** Kept as the record of the install and build checks. Out of date: the "Plan" table (Programs 1–3 now continue as `app/` work in M2, `docs/roadmap.md`), "Measurements" (the Week 1 results are in `Week_1_Progress.md`), and "the user writes the code" (now Claude writes it, D-19). Paths named `spikes/` are now `experiments/`; `docs/poc-log.md` is now `docs/log.md`. Summary in `README.md` in this folder.
+
 Goal: a live camera feed from the Basler daA3840-45uc, written in C++ with Basler's pylon SDK, in this folder only.
 
 How we work: the user writes the code. Claude explains each concept and API, says what the next piece must do, and reviews what the user wrote.
