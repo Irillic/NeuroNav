@@ -4,6 +4,8 @@ description: Interviews the user and drafts or revises one requirement (REQ) in 
 argument-hint: "[what the system must do, or a REQ ID to revise]"
 ---
 
+> **Archived 2026-11-30 (D-22).** Not loaded by Claude Code while it is here. To use it again, move this folder back to `.claude/skills/requirement/`.
+
 # Requirement
 
 Input: $ARGUMENTS
