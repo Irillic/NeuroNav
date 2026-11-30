@@ -17,7 +17,7 @@ Platform: the Windows laptop only. Every frame rate, drop count or timing below 
 | 1,000 frames saved (task 5) | Measured (T5-A1): 1,000 of 1,000 raw frames at 44.99 fps, no index gaps. Files later moved to the Recycle Bin | Reported done by the user; no files found on disk, not measured |
 | Continuous acquisition (task 6) | Measured (T6-A1): 14,933 frames in 332 s, 44.98 fps, 0 missed, 0 failed, no disconnect; meets PC-2 to PC-4 | Reported done by the user ("verified the facts myself"); no numbers sent, not measured. Left as reported at the user's decision |
 
-Still open, not blocking the user's decision: PC-5 to PC-8 undecided; camera A's white balance under the fixed lighting not in `camA_working.pfs`; the 15 extra buffers in T6-A1; the Device Transport Layer counters.
+All pass criteria PC-1 to PC-8 set by the user (PC-5 to PC-8 after the milestone was declared done); results against them under "Results against the pass criteria". Still open, not blocking the user's decision: PC-5 and PC-8 partly shown for camera A; camera A's white balance under the fixed lighting not in `camA_working.pfs`; the 15 extra buffers in T6-A1; the Device Transport Layer counters.
 
 ## Tasks
 
@@ -155,7 +155,7 @@ The 0.125 mm bars are about 1–2 pixels wide at these distances, so they are no
 
 The milestone says "stable", "clear" and "usable". Each needs a value before a test can pass or fail. Values are set by the user only; Claude records them and does not change them.
 
-PC-1 to PC-4 decided by the user, 2026-11-30 (values as the user gave them).
+PC-1 to PC-4 decided by the user, 2026-11-30; PC-5 to PC-8 decided by the user later the same day, after the milestone was declared done (values as the user gave them).
 
 | ID | Criterion | Question to decide | Why it matters | Value |
 |---|---|---|---|---|
@@ -163,10 +163,27 @@ PC-1 to PC-4 decided by the user, 2026-11-30 (values as the user gave them).
 | PC-2 | Frame rate achieved | How close must the measured frame rate be to the set frame rate? | Shows that the camera and laptop keep up | **Decided:** average over the test within ±1 % of the resulting frame rate (44.55–45.45 fps); status bar about 373 MB/s |
 | PC-3 | Dropped frames in 5 minutes | Is zero required, or is a count or percentage allowed? | The core of "stable" | **Decided:** 0 of about 13,500 frames per camera. User's reason: a dropped frame means tracking shows an old position (HAZ-001) |
 | PC-4 | Acquisition errors | Are any errors allowed (failed grabs, incomplete frames, buffer underruns, disconnects)? | A grab can fail without the frame count showing it | **Decided:** 0 (no failed or incomplete frames, no buffer underruns, no disconnects). User's reason: every error is a gap in tracking |
-| PC-5 | Image clarity | What counts as clear: the physical target in focus across the whole image, or only the centre? Judged by eye, or measured (for example, the sharpest line pattern still resolved)? Which target? | "Clear" by eye differs between people | to decide |
-| PC-6 | Exposure | Is any saturated (pure white) or fully dark area allowed on the target? | Saturated pixels lose detail and positions | to decide |
-| PC-7 | Saved sequence | Must all about 1,000 frames be saved, readable and in order, with no gaps in frame numbers? Which file format? | Later work reads these files | to decide |
-| PC-8 | Conditions | One camera at a time only, or also both at once? How many repeats? On mains power with the Balanced plan? | Results are valid only for the conditions they were measured in | to decide |
+| PC-5 | Image clarity | What counts as clear? | "Clear" by eye differs between people | **Decided:** at the test distance, after focusing: 1 mm bars resolved (3 lines) in both directions at the centre; all 4 corner stars visible, with softness recorded but allowed; 8 pt text readable by eye. User's reason: matches what the setup achieved; 0.5 mm and finer is recorded but not required, because it is near the pixel limit at 65–70 cm |
+| PC-6 | Exposure | Is any saturated or fully dark area allowed? | Saturated pixels lose detail and positions | **Decided:** white square 180–230, never 255; at least 10 of 11 grey steps distinguishable. User's reason: no lost highlights, and most of the brightness range is used |
+| PC-7 | Saved sequence | Must all frames be saved, in order, without gaps? Which format? | Later work reads these files | **Decided:** 1,000 of 1,000 frames saved, lossless (TIFF, PNG or raw), in order, with no gaps in frame numbers. Record the rate achieved while saving; it does not have to be 45 fps. User's reason: later work reads these files, and JPEG would change the pixels |
+| PC-8 | Conditions | One camera at a time? Repeats? Power? | Results are valid only for the conditions they were measured in | **Decided:** one camera at a time; same cable, port, target, distance and lights; laptop on mains, power plan recorded; no heavy programs running; 1 run per camera (2 if the first fails). Both cameras at once is optional and gets no pass or fail. User's reason: results only count under recorded conditions |
+
+### Results against the pass criteria (Claude, 2026-11-30)
+
+Checked against what this record holds. "Not shown" means the evidence was not sent or not measured, not that it failed.
+
+| Criterion | Camera A (40314045) | Camera B (40556966) |
+|---|---|---|
+| PC-1 settings | Met: `camA_working.pfs` loaded for T6-A1 (user); 3840 × 2160, BayerRG8, throughput limit Off, trigger and autos Off. Its white balance dates from before the lighting fixes, but it is camera A's own file | Met: `camB_working.pfs` holds the same settings with camera B's own white balance; its use in tasks 5–6 is reported, not shown |
+| PC-2 frame rate | Met: 44.98 fps average over 332 s (T6-A1) | Not shown: status bar 45 fps (user), no average over a run |
+| PC-3 dropped frames | Met: 0 of 14,933 (T6-A1) | Not shown (reported) |
+| PC-4 errors | Met: 0 failed, 0 resynchronizations, 0 out of memory, no disconnect, no log errors (T6-A1). Device Transport Layer counters not read | Not shown (reported) |
+| PC-5 clarity | Partly shown: 1 mm bars, 3 lines in both directions, seen right of centre before final focus (task 4 screenshot), not at the centre after focusing. 8 pt text legible in Claude's half-size image of frame 0999 (T5-A1). Corner stars not reported; out of view in T5-A1 | Partly shown: 0.25 mm bars in both directions (user), which exceeds 1 mm. Corner stars and 8 pt text not reported |
+| PC-6 exposure | Met: white square 220 (step 3c); no pixel at 255 in frames 0000 and 0999 of T5-A1 (maximum 241 and 243, raw data); 10 of 11 grey steps | Partly shown: 10 of 11 grey steps; white square value not sent |
+| PC-7 saved sequence | Met: 1,000 of 1,000 raw frames, in order, file index 0000–0999 with no gaps, saved at 44.99 fps (T5-A1). The index counts saved files, not camera frame numbers | Not shown: no files on disk |
+| PC-8 conditions | Partly met: one camera at a time, mains, Balanced plan recorded, one run each. Deviations: in T5-A1 the target was rotated about 90° and only partly in view, so not the task 4 framing; Chrome was running right after T5-A1 (closed for T6-A1) | Not shown |
+
+Summary: camera A meets PC-1, PC-2, PC-3, PC-4, PC-6 and PC-7, meets PC-5 and PC-8 in part. Camera B meets PC-1; the rest is reported or partly shown. The user declared the milestone done on 2026-11-30, before PC-5 to PC-8 were set; this table does not change that decision.
 
 ## Configurations
 
@@ -279,7 +296,7 @@ Against the user's criteria:
 | Date | Issue | Status |
 |---|---|---|
 | 2026-11-28 | Project records list one Basler (daA3840-45uc) and one Arducam; this milestone uses two Basler cameras | User: the second camera is also a daA3840-45uc. `docs/STATUS.md` to be updated at the end of the session |
-| 2026-11-28 | "Stable", "clear" and "usable" have no numbers yet | PC-1 to PC-4 decided by the user 2026-11-30. PC-5 to PC-8 still open |
+| 2026-11-28 | "Stable", "clear" and "usable" have no numbers yet | Closed: PC-1 to PC-8 decided by the user 2026-11-30 |
 | 2026-11-28 | Windows' device history (PowerShell `Get-PnpDevice`) shows three Basler daA-series USB devices (product ID BA06): 40314045 (camera A), 40556966 and 40557021. At the start of the session it showed only 40314045. The milestone names two cameras | Camera B is 40556966 (user screenshot). Open: what 40557021 is |
 | 2026-11-28 | pylon Viewer 15.3.1 has no Beginner / Expert / Guru selector | Its "Features – All" tab shows every feature (inferred from the user's screenshot) |
 | 2026-11-28 | Factory setting `DeviceLinkThroughputLimit` = 160,000,000 caps full-resolution frames at 18.7 fps | Found in step 3b. Fix: `DeviceLinkThroughputLimitMode` = Off, giving about 45 fps. Without the limit, one camera sends about 373 MB/s, close to what USB 3 (5 Gbit/s) carries in practice (Assumption), so the 5-minute test must show whether frames drop. Two cameras on one USB controller would exceed it |
@@ -298,6 +315,6 @@ Against the user's criteria:
 
 - Camera A: white balance under the current lighting and Save Features over `camA_working.pfs`
 - Camera B: measured tasks 5 and 6, if wanted later
-- User: PC-5 to PC-8
+- Camera A, to complete PC-5: centre 1 mm bars after focusing, all 4 corner stars, 8 pt text, with the target framed as in task 4
 - For the record: white, black and covered-lens RGB and corner stars, both cameras; which physical port is used; what serial 40557021 is; Device Transport Layer counters; whether the 15 extra buffers appear at Stop
 - Whether camera A's recording in the D: Recycle Bin should be restored
