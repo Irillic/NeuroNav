@@ -13,7 +13,7 @@ Read these when the task needs them. Do not load them all at once.
 | `docs/roadmap.md` | Choosing what to work on, checking how a task serves the demo, ticking items |
 | `docs/workflow.md` | Starting an experiment, a build step, a milestone or a commit |
 | `docs/decisions.md` | Before proposing something a decision may already cover; to add a decision |
-| `docs/log.md` | Before trying something, to see what was tried and what failed |
+| `docs/log.md` | Before trying something: read "Known pitfalls" at the top, then earlier attempts on the same step |
 | `docs/coding-guide.md` | Writing or reviewing code |
 | `docs/project-context.md` | Constraints, hardware and operating conditions |
 | `docs/research/` (RN) | Evidence already gathered |
@@ -28,6 +28,7 @@ Read these when the task needs them. Do not load them all at once.
 - Every task serves an item in `docs/roadmap.md`. Name it, and say whether the task is learning, research, an experiment or a build step.
 - Claude writes the code in small steps and explains each piece in plain terms. The user reviews it and runs it on the hardware.
 - Before a milestone branch merges, run the `code-reviewer` agent on it.
+- When a mistake repeats, propose a rule where it gets checked (`docs/workflow.md`, "Learning from mistakes"). Add it only with the user's OK.
 - At the end of a session the user runs `/wrap-up`. If a session ends without it, remind the user once.
 
 ## Decisions belong to the user

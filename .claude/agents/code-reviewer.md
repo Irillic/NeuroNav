@@ -32,6 +32,7 @@ Use Bash only for read-only git commands: `git diff`, `git log`, `git show`, `gi
 9. **Boundaries:** `app/` must not include or import anything from `experiments/`.
 10. **Third-party:** any new library or tool has a row in `docs/third-party.md`.
 11. **Tests:** pure maths without a cheap unit test, where one would catch a real mistake. Do not ask for tests of hardware code or for coverage.
+12. **Past mistakes:** every rule under "Rules from past mistakes" in `docs/coding-guide.md`. A breach of one of these is at least **should fix**, because it has gone wrong before.
 
 ## Try to disprove each finding
 

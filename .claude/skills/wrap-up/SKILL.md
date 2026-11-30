@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: End-of-session update. Drafts the log entry, rewrites docs/STATUS.md, ticks finished items in docs/roadmap.md, adds decisions the user made to docs/decisions.md, updates experiment READMEs, and proposes a commit for the user's OK. Started only by the user.
+description: End-of-session update. Drafts the log entry, rewrites docs/STATUS.md, ticks finished items in docs/roadmap.md, adds decisions the user made to docs/decisions.md, updates experiment READMEs, checks for repeated mistakes and proposes rules for them, and proposes a commit for the user's OK. Started only by the user.
 argument-hint: "[anything to add, for example what you did away from the laptop]"
 disable-model-invocation: true
 ---
@@ -29,16 +29,24 @@ If the branch is `main`, stop and propose a branch name first (`docs/workflow.md
 | `docs/STATUS.md` | Rewrite: date, milestone, Now (learning / researching / building, each naming its roadmap item), Next session (at most 3), Blockers, Recently done (the last 5; older items live in the log). Keep it under 40 lines |
 | `experiments/<name>/README.md` | Status and result, if an experiment was answered or changed |
 
-Rules:
+Rules for the updates:
 
 - Do not invent or round up results. Say "reported by the user, not measured" where that is the case.
 - Never set or change a threshold, pass criterion or ground truth.
 - Do not repeat detail across files. Link instead.
 
-## 3. Show the user
+## 3. Check for repeated mistakes
 
-Show a short summary of each change, then the diff stat. Ask for corrections and apply them.
+For each failure or correction in this session, compare its cause with "Known pitfalls" at the top of `docs/log.md`, earlier log lessons, the rules in `docs/coding-guide.md` and `CLAUDE.md`:
 
-## 4. Commit
+- **A repeat:** mark the log entry "repeat of YYYY-MM-DD" and add the date to "Seen" if it is a listed pitfall. Propose a rule, or a stronger one if an existing rule did not prevent it, for example an automatic check instead of a note.
+- **New, and likely to happen again:** propose a rule.
+- Put the proposal where it gets checked (`docs/workflow.md`, "Learning from mistakes"): a pitfall row, a coding-guide rule, or a `CLAUDE.md` rule. One line, naming the log entry. Add it only if the user agrees.
+
+## 4. Show the user
+
+Show a short summary of each change and any proposed rule, then the diff stat. Ask for corrections and apply them.
+
+## 5. Commit
 
 Propose the exact commands: `git add` with the file names, and `git commit` with a message in the form `<scope>: <what changed>` (scopes and rules in `docs/workflow.md`, "Git"), ending with the Co-Authored-By line. Run them only after the user agrees. Do not push unless the user asks.

@@ -2,6 +2,22 @@
 
 What was tried, with numbers, and why things failed: one entry per attempt or session, newest at the bottom. The entry format is in `docs/workflow.md` under "Recording progress". Write the entry in the same session, usually with `/wrap-up`. For a failure, say why, so it is not tried again blind. Entries before 2026-11-30 were written as the proof-of-concept log (`poc-log.md`).
 
+## Known pitfalls
+
+Read this before trying something. Mistakes with hardware, tools and set-up that cost time once, so they are not repeated. Coding mistakes become rules in `docs/coding-guide.md` instead, and mistakes in how Claude works become rules in `CLAUDE.md` (`docs/workflow.md`, "Learning from mistakes"). Add a row only with the user's OK; add a date to "Seen" each time it happens again.
+
+| Pitfall | Do this | Seen |
+|---|---|---|
+| The Basler's factory throughput limit (160,000,000 bytes/s) silently caps full resolution at 18.7 fps | Set `DeviceLinkThroughputLimitMode` = Off before any frame-rate measurement | 2026-11-28 |
+| pylon Viewer recording skips frames by default ("Record a frame every 40 ms") and saves TIFF as 25 MB RGB | Record "every 1 Frame(s)" and save as Raw (8.3 MB Bayer), which keeps up at 45 fps | 2026-11-30 |
+| A camera settings file was a copy of the other camera's file | Check that each `.pfs` comes from the camera named in it (serial, save time, balance ratios) | 2026-11-30 |
+| A printed target's black read 88–102 of 255 | Print at best quality; avoid glare from room lights; shade the lens from stray light | 2026-11-30 |
+| Low free memory (Chrome, VS Code) risks dropped frames during acquisition tests | Close large programs first; record available memory with each test | 2026-11-30 |
+| `find_package(pylon)` does not find pylon on Windows, despite Basler's guide | Set `pylon_DIR` = `$ENV{PYLON_DEV_DIR}/CMake/pylon`. Its package version is 12.x, not the suite's 26.x | 2026-11-26 |
+| Programs opened before an install do not see new environment variables (`PYLON_DEV_DIR`, `PATH`) | Restart VS Code completely after an install | 2026-11-26 |
+| The laptop account has no administrator rights | Ask IT for every admin install in one request | 2026-11-26 |
+| `git mv` of a folder fails with "Permission denied" when another program holds it open | Close the program, or move the files one at a time | 2026-11-30 |
+
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
 - Tried: IT installed Build Tools 2026 (18.12.1) and pylon 26.10.1. A throwaway CMake project that prints the pylon version was built and run, no commit

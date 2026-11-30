@@ -78,6 +78,19 @@ Log entry format:
 
 A failure always says why, so it is not tried again blind.
 
+### Learning from mistakes
+
+A mistake that could happen again becomes a rule where it is checked:
+
+| Kind of mistake | Becomes | Checked by |
+|---|---|---|
+| Hardware, tools, set-up | A row in "Known pitfalls" at the top of `docs/log.md` | Read before trying something (`CLAUDE.md`) |
+| Code | A rule under "Rules from past mistakes" in `docs/coding-guide.md` | `code-reviewer` on every merge |
+| How Claude works | A rule in `CLAUDE.md` | Loaded in every session |
+
+- `/wrap-up` compares each failure in the session with the pitfalls and earlier log lessons. A repeat is marked in the log entry ("repeat of YYYY-MM-DD") and gets a proposed rule, or a stronger one if the existing rule did not prevent it.
+- Rules are added only with the user's OK, so they stay few. A rule that no longer applies is removed the same way.
+
 Hazard notes (`docs/risk/`) are written only when something could harm a patient or user, or mislead a surgeon, in the demo or the later device.
 
 ## Sessions

@@ -30,3 +30,9 @@ Rules for code in `app/`. Code in `experiments/` may be rougher, but the error a
 ## Other languages
 
 Each language gets its own section here the first time a module uses it (D-21).
+
+## Rules from past mistakes
+
+Added with the user's OK when a coding mistake happened, or could easily happen again (`docs/workflow.md`, "Learning from mistakes"). Each rule names the log entry it came from.
+
+None yet.
