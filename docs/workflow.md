@@ -23,7 +23,7 @@ Not every item needs every step. Skip an experiment when nothing is uncertain; s
 2. If the milestone needs pass criteria, the user sets them. Claude may suggest what needs a value, never the value.
 3. Work through the roadmap items: learn enough, experiment where something is unproven, build, measure, tick.
 4. Before merging: run the `code-reviewer` agent and `/code-review` on the branch. Fix the findings, or the user decides to leave them, with the reason in the pull request.
-5. The user declares the milestone done. Pull request into `main`; the user merges; tag `mN-done`; delete the branch; update the roadmap.
+5. The user declares the milestone done. Pull request into `main`, merged by the user or by Claude after the user approves the command; tag `mN-done`; delete the branch; update the roadmap.
 
 ## Experiments
 
@@ -94,7 +94,7 @@ Hazard notes (`docs/risk/`) are written only when something could harm a patient
 - Branches: `milestone/mN-<purpose>` for milestone work; `docs/<purpose>`, `fix/<purpose>` or `setup/<purpose>` for anything else. Experiments are folders, not branches.
 - Commit at least at the end of every session, in small logical steps. Commands are shown to the user before they run.
 - Message: `<scope>: <what changed>`. Scopes: `app`, `exp/<name>`, `docs`, `roadmap`, `setup`. Add a record ID when one is involved (`exp/marker-detect: RN-006 ...`). The body says why, and gives numbers.
-- Merging: pull request into `main` with a merge commit. The user merges.
+- Merging: pull request into `main` with a merge commit, merged by the user or by Claude after the user approves the command.
 - Tags: `mN-done` on the merge commit of each finished milestone.
 - Never rewrite published history or force-push.
 

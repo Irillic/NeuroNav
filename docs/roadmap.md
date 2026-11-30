@@ -51,9 +51,13 @@ Each milestone's pass criteria are set by the user when it starts, as PC-1 to PC
 Done 2026-11-30 by the user's decision. Evidence: `experiments/basler-pylon-live/Week_1_Progress.md`, `docs/log.md`. Camera A measured: 1,000 raw frames saved at 44.99 fps; 14,933 frames in 332 s at 44.98 fps, 0 missed, 0 failed, no disconnect. Camera B: settings recorded, 45 fps; saving and continuous run reported by the user, not measured.
 
 ### Learn 1. Mathematics (vault: `Maths/`): done
-- [x] Vectors, matrices, products, inverse; linear equations; coordinates; trigonometry; rotations
+- [x] Scalars, vectors, matrices; addition, magnitude, normalisation
+- [x] Dot and cross product; matrix multiplication, transpose, inverse
+- [x] Linear equations; coordinate geometry; 2D, 3D, Cartesian and polar coordinates
+- [x] Trigonometry; degrees and radians; 2D and 3D rotations
 - [x] Linear transformations; homogeneous coordinates
-- [x] Probability and statistics; measurement error; least squares
+- [x] Probability and statistics: mean, median, standard deviation, variance, covariance
+- [x] Measurement error and uncertainty; least-squares estimation
 
 Learn 2 to 4 carry over to M2.
 

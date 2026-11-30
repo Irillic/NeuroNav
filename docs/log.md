@@ -25,3 +25,11 @@ What was tried, with numbers, and why things failed: one entry per attempt or se
 - Outcome: done (user, 2026-11-30); camera B's tasks 5 and 6 left as reported at the user's decision
 - Why / lesson: the printed black first read 88–102 of 255 from greyish toner, glare and stray light; reprint at best quality, side lighting and a paper lens hood fixed it. pylon Viewer saves TIFF as RGB (25 MB per frame) but Raw as the 8.3 MB Bayer frame, and Raw kept up at 45 fps. Its "Record a frame every 40 ms" default skips frames; use "every 1 Frame(s)". Check that settings files really come from the camera named in them (one was a copy of the other camera's file)
 - Next: open items in `experiments/basler-pylon-live/Week_1_Progress.md` under "Pending"
+
+## 2026-11-30: project reset [setup]
+- Goal: a simpler structure and workflow for the demo, with one home for each kind of information (decisions D-16 to D-24)
+- Did: audited the repo, the vault and Git history; moved the roadmap into the repo (`docs/roadmap.md`, all 148 vault checklist items carried over); added `docs/decisions.md`, `README.md`, `docs/coding-guide.md`; rewrote `docs/STATUS.md`, `docs/workflow.md`, `CLAUDE.md`; archived the product process and full environment design in `docs/archive/`; renamed `spikes/` to `experiments/` (README per experiment) and `poc-log.md` to `log.md`; added the `code-reviewer` agent and `/wrap-up` skill; archived the `requirement` skill; deleted 3 merged branches; tagged `m1-done` at `6588a54`. Branch `docs/project-reset`
+- Result: STATUS 53 → 27 lines, environment.md 288 → 74; three "next" lists → one roadmap. Hook tests: `node --test .claude/hooks/protect-records.test.mjs`, 25 of 25 pass. RN-005 figures script still runs from its new path
+- Outcome: done, pending the user's review and merge
+- Why / lesson: most of the confusion came from two rule sets on top of each other (the product process and "PoC mode"); the fix was to archive one, not to add a third. `git mv` of a folder failed on Windows with "Permission denied" because another program held the folder open; moving the files one at a time worked
+- Next: merge the reset; start M2 (OpenCV, Program 1)
