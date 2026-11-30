@@ -1,6 +1,6 @@
 # Tracking
 
-Phase 1 of a future surgical assistance system: an application that tracks the tip of a pen-like instrument. The proof of concept runs on one Windows laptop. It is a research prototype and one subsystem of a larger device, so interfaces and later integration matter.
+A demo that tracks the tip of a pen-like instrument with two Basler cameras on one Windows laptop. It is phase 1 of a future neuro-navigation system, so interfaces and later integration matter, but the demo itself gets no formal V&V.
 
 Current state: @docs/STATUS.md
 
@@ -10,53 +10,55 @@ Read these when the task needs them. Do not load them all at once.
 
 | File or folder | Read it when |
 |---|---|
-| `docs/project-context.md` | You need constraints, infrastructure, or what is fixed and what is open |
-| `docs/workflow.md` | You are starting a change, choosing a track, or creating a record |
-| `docs/poc-log.md` | You are about to try something, so you can see what was tried and what failed |
-| `docs/environment.md` | You are changing the Claude Code setup |
-| `docs/research/` (RN) | You need evidence already gathered |
-| `docs/requirements/` (REQ) | You need what the system must do |
-| `docs/adr/` (ADR) | You need a decision and its reasons |
-| `docs/interfaces/` (IF) | You are working across a module boundary |
-| `docs/risk/` (HAZ) | A change could affect safety |
+| `docs/roadmap.md` | Choosing what to work on, checking how a task serves the demo, ticking items |
+| `docs/workflow.md` | Starting an experiment, a build step, a milestone or a commit |
+| `docs/decisions.md` | Before proposing something a decision may already cover; to add a decision |
+| `docs/log.md` | Before trying something, to see what was tried and what failed |
+| `docs/coding-guide.md` | Writing or reviewing code |
+| `docs/project-context.md` | Constraints, hardware and operating conditions |
+| `docs/research/` (RN) | Evidence already gathered |
+| `docs/risk/` (HAZ) | A change could harm someone or mislead |
+| `docs/third-party.md` | Adding a library or tool |
+| `docs/environment.md` | Changing the Claude Code setup |
+| `experiments/<name>/README.md` | Working on or citing that experiment |
+| `docs/archive/` | Only when the work moves to product |
 
-Folders are created when their first record is written.
+## How we work
+
+- Every task serves an item in `docs/roadmap.md`. Name it, and say whether the task is learning, research, an experiment or a build step.
+- Claude writes the code in small steps and explains each piece in plain terms. The user reviews it and runs it on the hardware.
+- Before a milestone branch merges, run the `code-reviewer` agent on it.
+- At the end of a session the user runs `/wrap-up`. If a session ends without it, remind the user once.
 
 ## Decisions belong to the user
 
-- No sensing approach, algorithm, language, framework or data format is chosen until an accepted ADR says so. Do not assume one. A spike may try any of them; trying is not choosing.
-- Before starting a change, propose a track (spike, small or significant) and let the user decide.
-- Do not change the content of an accepted ADR. Write a new one that supersedes it.
-- ADRs are drafted, accepted and superseded only with `/adr`, a skill that only the user can start. If the user asks in other words, ask them to run it.
-- Never set, change or loosen a threshold, an acceptance criterion or ground truth. If a check fails, fix the cause or report it.
-- If a requirement is missing or ambiguous, ask. Do not fill the gap silently.
+- Propose; the user decides. Record each decision as a row in `docs/decisions.md`. Never edit an old row; add a new one that supersedes it.
+- Never set, change or loosen a threshold, a pass criterion or ground truth. If a check fails, fix the cause or report it.
+- If a goal or requirement is missing or ambiguous, ask. Do not fill the gap silently.
+- Do not change an accepted research note. Write a new one that links to it.
+- `/adr` and formal requirements belong to the product phase (`docs/archive/`).
 
 ## Evidence
 
-- Label claims as **Verified** (with the source or command output), **Assumption** or **Recommendation**.
+- Label claims about hardware, measurements and research as **Verified** (with the source or command output), **Assumption** or **Recommendation**.
 - Read a file before describing what it does. Cite the path and line.
 - Say "done" or "passing" only after running the check in this session, and show the command and result. If you could not run it, say "not verified" and why.
-- Report tracking quality as numbers (error, jitter, latency, dropout) with the dataset and commit. "Works" is not a result.
+- Report tracking quality as numbers (error, jitter, latency, dropout) with the recording and commit. "Works" is not a result.
+- Timing and camera results count only when measured on the laptop, with its power settings recorded. Label any others.
 - When challenged, check again before agreeing or disagreeing.
 
-## Proof of concept
+## Code
 
-- The end-to-end demo and software come first; testing is low priority. Details in `docs/workflow.md` under "Proof of concept".
-- Log every attempt, including failures and why, in `docs/poc-log.md`.
-- Update `docs/STATUS.md` at the end of every session.
-
-## Changing things
-
-- Change existing files rather than adding parallel versions of them.
+- Make the smallest change that meets the roadmap item. No speculative abstractions.
 - Failures must be visible. Do not swallow errors or return empty or default data in place of an error.
-- Make the smallest change that meets the requirement. No speculative abstractions.
-- Product code must not import from `spikes/`.
-- State the unit, coordinate frame and clock for every position and timestamp that crosses an interface.
+- State the unit, coordinate frame and clock for every position and timestamp that crosses a module boundary.
+- `app/` never includes or imports from `experiments/`.
+- Change existing files rather than adding parallel versions of them.
+- Before adding a third-party library or tool, record its name, version, licence and purpose in `docs/third-party.md`.
 
-## Medical device awareness
+## Safety awareness
 
 - If something could harm a patient or user, or mislead a surgeon, note it in `docs/risk/` and tell the user.
-- Before adding a third-party dependency, record its name, version, license and purpose.
 - Never claim that code, tests or documents establish regulatory compliance or replace formal review.
 
 ## Data protection
@@ -65,14 +67,13 @@ Folders are created when their first record is written.
 - Never write secrets into files.
 - Do not send project content to external services, and do not add MCP servers or plugins, without the user's approval.
 
-## Machines
+## Machine
 
-- The Windows laptop is the only platform. Ubuntu is out of scope (user, 2026-11-28; lead agreed for the proof-of-concept software).
+- The Windows laptop is the only platform (D-12).
 - Keep forward slashes and LF endings in shared files.
-- Timing and camera results count only when measured on that laptop, with its power settings recorded. Label any others.
-- There is no sandbox on native Windows, so shell commands rely on permissions, hooks and review.
+- There is no sandbox on native Windows, so shell commands rely on permissions, the hook and review.
 
 ## Git
 
-- Work on a branch, not on `main`. Commit or push only when the user asks.
-- Put record IDs in commit messages, for example `REQ-003: ...`.
+- Work on a branch, never on `main`. Commit or push only when the user asks, and show the command first.
+- Branch and commit naming are in `docs/workflow.md` under "Git".

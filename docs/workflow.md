@@ -1,115 +1,113 @@
-# Engineering workflow
+# How we work
 
-## Choose a track
+The working rules for the demo. The decisions behind them are D-16 to D-24 in `docs/decisions.md`. The product-phase process (lifecycle, formal records, V&V) is kept in `docs/archive/product-process.md` for later.
 
-Claude proposes a track. The user decides.
+## The loop
 
-| Track | Use it when | What it needs |
-|---|---|---|
-| Spike | You want to learn or try something | Code in `spikes/`, ending in a research note. No tests. |
-| Small change | Easy to reverse, inside one module, no interface change | Short plan in Plan mode, tests, review, pull request |
-| Significant change | Affects sensing, stack, interfaces, data format, timing or possible hazards | The full lifecycle below |
+Every task serves an item in `docs/roadmap.md`. Say which item, and which of these activities the task is.
 
-## Proof of concept
+| Activity | What it is | Output | Done when |
+|---|---|---|---|
+| Learn | Understand a concept the current milestone needs | Notes in the vault (local); tick in the roadmap | You can use it in the next step |
+| Research | Compare options from sources before choosing | A research note in `docs/research/`, only if it drives a decision. Quick facts need no record | A recommendation with evidence |
+| Experiment | Test an assumption on the real hardware or data | `experiments/<name>/` and a log entry | The question is answered with numbers |
+| Build | Put a validated result into the demo | Code in `app/` on the milestone branch | It runs end to end on the laptop |
+| Test | Developer checks (see "Testing for the demo") | Numbers in the log; small tests next to the code | Numbers recorded with recording and commit |
+| Document | Keep the trail | `/wrap-up` at the end of the session | STATUS, log, roadmap and decisions are current |
 
-The whole proof of concept runs on the spike track (user, 2026-11-25). Priorities, highest first:
+Not every item needs every step. Skip an experiment when nothing is uncertain; skip research when there is nothing to choose.
 
-1. An end-to-end demo: camera, find the pen, tip position, live display.
-2. Software, with system concerns stated: units, frame, clock, latency, and what happens when the pen is hidden.
-3. Research only as deep as the software needs: camera setup, pen design, ground truth.
-4. Testing: none beyond the measurement below.
+## A milestone, start to finish
 
-Rules:
+1. Branch `milestone/mN-<purpose>` from an up-to-date `main`.
+2. If the milestone needs pass criteria, the user sets them. Claude may suggest what needs a value, never the value.
+3. Work through the roadmap items: learn enough, experiment where something is unproven, build, measure, tick.
+4. Before merging: run the `code-reviewer` agent and `/code-review` on the branch. Fix the findings, or the user decides to leave them, with the reason in the pull request.
+5. The user declares the milestone done. Pull request into `main`; the user merges; tag `mN-done`; delete the branch; update the roadmap.
 
-- Code lives in `spikes/`. No unit tests, CI or held-out recordings.
-- Every attempt, working or failed, gets an entry in `docs/poc-log.md` in the same session. Failures say why, so they are not repeated.
-- Research on camera setup, pen design or ground truth goes in a research note (RN).
-- When two or more approaches have been tried for the same step, a research note compares them with numbers.
-- Tip accuracy is measured simply: against a few known points, error and jitter in mm, with the recording and commit.
-- `docs/STATUS.md` is updated at the end of every session.
-- A spike may try any language, algorithm or approach. Adopting one for product code needs an ADR and the review in "When something changes".
+## Experiments
+
+- One folder per question: `experiments/<short-name>/`, with a `README.md`: the question, setup (hardware, settings, laptop power state), result in numbers, status (open, answered or dropped), and links to log entries.
+- Any language. Quick code is fine. `app/` never includes or imports from `experiments/`.
+- Recordings stay outside git. The README names their folder, size and how they were made.
+- When two approaches compete for the same step, compare them on the same recording, with numbers.
+- An answered experiment that settles a choice gets a row in `docs/decisions.md`. If the evidence is substantial, it also gets a research note (`research-brief` skill).
+
+## Building the demo
+
+- Claude writes the code in small steps. For each step it explains what the code does and why, and names the concept from the roadmap's Learn list. The user reviews, runs it on the hardware and asks about anything unclear.
+- One folder per module in `app/`, for example `app/capture/`. Each has a `README.md`: language, how to build and run it, and its interface (data format, unit, coordinate frame, clock).
+- Code follows `docs/coding-guide.md`.
+- A library or tool gets a row in `docs/third-party.md` before first use.
+- A new language or technology for a module: experiment first, then a row in `docs/decisions.md`, then its own module folder, a section in `docs/coding-guide.md`, and `.gitignore` patterns for its build output.
+
+## Testing for the demo
+
+| Do | Not for the demo (product phase) |
+|---|---|
+| Report each milestone result as numbers (fps, drops, jitter, error in mm, latency) with recording and commit | Traceability matrices, signed verification records |
+| Replay saved recordings to reproduce a problem | Held-out datasets, CI gates |
+| Small unit tests for pure maths (pivot calibration, pose, triangulation, transforms) when cheap | Coverage targets, hardware-in-the-loop CI |
+| Run `code-reviewer` before a merge | Formal reviews and sign-off |
+
+Formal V&V is not done for the demo. Developer tests do not replace it, and no result here claims compliance.
+
+## Recording progress
+
+| Information | Lives in |
+|---|---|
+| What is happening now, next, blockers | `docs/STATUS.md`, rewritten each session |
+| What happened, with numbers and why things failed | `docs/log.md`, newest at the bottom |
+| Plan, milestones, learning progress | `docs/roadmap.md` checkboxes |
+| Choices that constrain later work | `docs/decisions.md` |
+| Detail of one experiment | its `README.md` |
+
+Each fact has one home; other files link to it. `/wrap-up` updates all of them at the end of a session.
 
 Log entry format:
 
 ```
-## YYYY-MM-DD: short title
+## YYYY-MM-DD: short title [M2, experiment]
 - Goal:
-- Tried: what, commit, recording
+- Did: what, commit, recording
 - Result: numbers or observation
 - Outcome: worked / partly / failed
 - Why / lesson:
 - Next:
 ```
 
-## Lifecycle for a significant change
+A failure always says why, so it is not tried again blind.
 
-Stages 1 to 4 loop. Going back is normal.
+Hazard notes (`docs/risk/`) are written only when something could harm a patient or user, or mislead a surgeon, in the demo or the later device.
 
-| Stage | Output | Move on when |
-|---|---|---|
-| 1. Research | Research note (RN) | User accepts the evidence |
-| 2. Requirements | Requirement (REQ), hazard note (HAZ) | User baselines them |
-| 3. Architecture | ADR, interface (IF) | User accepts the ADR |
-| 4. Technology evaluation | ADR with measurements; criteria set before results exist | User accepts the ADR |
-| 5. Module planning | Module plan (MP) | User approves it |
-| 6. Module development | Code and unit tests | Module tests pass |
-| 7. Testing | Error and latency report | Thresholds set by the user are met |
-| 8. Integration | Merged pull request, traceable build | CI passes and the user merges |
-| 9. Verification | Verification records | V&V accepts them |
-
-Claude drafts verification material. Engineers perform and sign it.
-
-## Records
-
-| Prefix | Record | Folder | States |
-|---|---|---|---|
-| RN-001 | Research note | `docs/research/` | Draft, Accepted |
-| REQ-001 | Requirement | `docs/requirements/` | Draft, Baselined, Withdrawn |
-| HAZ-001 | Hazard note | `docs/risk/` | Open, Addressed |
-| ADR-0001 | Architecture decision | `docs/adr/` | Proposed, Accepted, Superseded |
-| IF-001 | Interface | `docs/interfaces/` | Draft, Agreed |
-| MP-001 | Module plan | `docs/plans/` | Draft, Approved |
-
-IDs are never reused. A requirement links to its research and hazards. An ADR links to the requirements it serves. Tests carry the requirement ID they check.
-
-Only the user moves a record to Accepted, Baselined, Agreed or Approved.
-
-## Rules that keep results honest
-
-1. Claude never sets or loosens a threshold.
-2. Some recordings are held out. Development uses one set and CI also runs another.
-3. Acceptance tests come from the requirement, are written before the code, and in a separate session.
-4. Review happens in a fresh context.
-5. A failure found only on hardware becomes a recording.
-
-## Working day
+## Sessions
 
 | When | Do this |
 |---|---|
-| Start | Open a session and ask what is next |
-| During | Give each session one purpose: research, decide, build or review |
-| Claude drifts | Press `Esc`. After two failed corrections, use `/clear` and write a better prompt |
-| Switching tasks or ending | Update `docs/STATUS.md` on the branch, then `/clear` |
+| Start | STATUS loads on its own. Name the roadmap item for the session |
+| During | One purpose per session where possible. If Claude drifts, press `Esc`; after two failed corrections, `/clear` and write a better prompt |
+| End | `/wrap-up`, read the diff, approve the commit |
 
-`docs/STATUS.md` is updated before the pull request opens, so it merges with the work. Split it by module when a second developer joins.
+## Git
 
-## When something changes
+- `main` holds finished, working states. Never commit to it directly.
+- Branches: `milestone/mN-<purpose>` for milestone work; `docs/<purpose>`, `fix/<purpose>` or `setup/<purpose>` for anything else. Experiments are folders, not branches.
+- Commit at least at the end of every session, in small logical steps. Commands are shown to the user before they run.
+- Message: `<scope>: <what changed>`. Scopes: `app`, `exp/<name>`, `docs`, `roadmap`, `setup`. Add a record ID when one is involved (`exp/marker-detect: RN-006 ...`). The body says why, and gives numbers.
+- Merging: pull request into `main` with a merge commit. The user merges.
+- Tags: `mN-done` on the merge commit of each finished milestone.
+- Never rewrite published history or force-push.
 
-| Event | Response |
-|---|---|
-| An ADR turns out wrong | Write a new ADR that supersedes it |
-| A requirement changes | Revise it with the user's approval and list affected plans and tests |
-| The user disagrees with a reviewer | The user decides, and the reason goes in the pull request |
-| The kit changes | Update the sensor-input interface, then make new recordings |
-| Proof of concept becomes product work | Review with QA and V&V, recorded in an ADR, before reusing code |
+## Reviews
 
-## First steps on this project
+| Tool | Checks | When |
+|---|---|---|
+| `code-reviewer` agent | Project rules in `docs/coding-guide.md`, demo scope, over- and under-engineering | Before each merge, or on request |
+| `/code-review` (built in) | Bugs in the diff | Before each merge |
+| `/simplify` (built in) | Cleanups; applies them | When code feels heavy |
 
-Reordered for the proof of concept (user, 2026-11-25).
+Findings are reported, not silently applied. The user decides which to act on.
 
-1. RN-001: what the current camera can provide, and what that means for the pen design
-2. RN-002: how to obtain ground truth for the tip position; for the proof of concept, a simple reference is enough
-3. End-to-end demo as a spike: camera, find the pen, tip position, live display
-4. Spikes: compare two or three approaches for the weakest steps on the same recordings
-5. Requirements: provisional targets for accuracy, latency, update rate, working volume and loss of sight, informed by the spike numbers
-6. When proof-of-concept work moves to product: ADR-0001 (recording format and sensor-input interface), then ADRs for tracking approach and stack
+## When the demo becomes product
+
+Review with QA and V&V first, recorded in `docs/decisions.md`. Then restore the formal process from `docs/archive/`: requirements, ADRs, interfaces, the lifecycle and CI.
