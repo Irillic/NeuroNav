@@ -6,7 +6,7 @@
 | Date | YYYY-MM-DD |
 | Question | One sentence |
 | Decision it supports | |
-| Related | REQ, ADR, RN or HAZ IDs, or none |
+| Related | RN, HAZ or decision (D-nn) IDs, or none |
 
 ## Answer in brief
 

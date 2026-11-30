@@ -53,7 +53,7 @@ The grip and lean range are still open. The lean range decides how deep the head
 
 ## Derived figures
 
-These were computed with `spikes/rn-005-pen-model/pen_model.js`. Run `node spikes/rn-005-pen-model/derived_figures.js` to reproduce them. They are **Assumptions until measured**. The script is a best-case, first-order model with these conditions:
+These were computed with `experiments/rn-005-pen-model/pen_model.js`. Run `node experiments/rn-005-pen-model/derived_figures.js` to reproduce them. They are **Assumptions until measured**. The script is a best-case, first-order model with these conditions:
 
 - camera 600 mm from the tip, looking straight down, ideal pinhole lens
 - 12 mm lens unless stated
@@ -150,7 +150,7 @@ These approaches are recorded and not pursued in the proof of concept:
 
 ## Proposed next step
 
-1. **You:** open the explainer, `spikes/rn-005-pen-model/index.html`, in a browser, and choose the lean range or a fixture. It runs locally and needs no internet.
+1. **You:** open the explainer, `experiments/rn-005-pen-model/index.html`, in a browser, and choose the lean range or a fixture. It runs locally and needs no internet.
 2. **Ask:** whether a 3D printer is available; the lead about electronics.
 3. **Me, if you agree:** a one-page drawing of test pen A for your review before anything is made. Order the steel tips with the spike parts.
 4. **Spike on Ubuntu,** for pen A and the card. Measure:

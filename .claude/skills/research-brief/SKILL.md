@@ -1,6 +1,6 @@
 ---
 name: research-brief
-description: Investigates a technical question and writes a research note (RN) in docs/research/ with sourced, labeled findings. Use whenever the user wants to research, investigate, compare, evaluate or understand a technology, library, method, standard, sensor or approach before deciding, even if they do not ask for a "research note". Not for quick factual questions that need no record, and not for making the decision itself, which belongs in an ADR.
+description: Investigates a technical question and writes a research note (RN) in docs/research/ with sourced, labeled findings. Use whenever the user wants to research, investigate, compare, evaluate or understand a technology, library, method, standard, sensor or approach before deciding, even if they do not ask for a "research note". Not for quick factual questions that need no record, and not for making the decision itself, which the user records in docs/decisions.md.
 argument-hint: "[question]"
 ---
 
@@ -36,15 +36,15 @@ Do not add other labels. If you could not open a source, or a standard is behind
 ## 4. Write the note
 
 - Copy the structure of [template.md](template.md) into `docs/research/RN-NNN-short-title.md`.
-- Use the next number that is neither in `docs/research/` nor reserved in `docs/STATUS.md` or `docs/workflow.md`. Use a reserved number only for the topic it is reserved for.
+- Use the next number that is not already in `docs/research/`.
 - Leave the state as Draft. Only the user accepts a note.
 - Keep it to about two pages. Remove template sections that do not apply.
 - In Plan mode, present the findings first and write the file once the user approves.
 
 ## 5. If reading is not enough
 
-Propose a spike: what to try, what to measure and when to stop. Start it only if the user agrees.
+Propose an experiment in `experiments/<name>/` (`docs/workflow.md`, "Experiments"): what to try, what to measure and when to stop. Start it only if the user agrees.
 
 ## 6. Report back
 
-Give the answer, the weakest finding, what is still unknown and the proposed next step. A recommendation is input to a decision, so do not act on it or write the ADR unless asked. Do not commit.
+Give the answer, the weakest finding, what is still unknown and the proposed next step. A recommendation is input to a decision, so do not act on it or record a decision unless asked. Do not commit.

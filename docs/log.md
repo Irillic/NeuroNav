@@ -1,0 +1,51 @@
+# Log
+
+What was tried, with numbers, and why things failed: one entry per attempt or session, newest at the bottom. The entry format is in `docs/workflow.md` under "Recording progress". Write the entry in the same session, usually with `/wrap-up`. For a failure, say why, so it is not tried again blind. Entries before 2026-11-30 were written as the proof-of-concept log (`poc-log.md`).
+
+## Known pitfalls
+
+Read this before trying something. Mistakes with hardware, tools and set-up that cost time once, so they are not repeated. Coding mistakes become rules in `docs/coding-guide.md` instead, and mistakes in how Claude works become rules in `CLAUDE.md` (`docs/workflow.md`, "Learning from mistakes"). Add a row only with the user's OK; add a date to "Seen" each time it happens again.
+
+| Pitfall | Do this | Seen |
+|---|---|---|
+| The Basler's factory throughput limit (160,000,000 bytes/s) silently caps full resolution at 18.7 fps | Set `DeviceLinkThroughputLimitMode` = Off before any frame-rate measurement | 2026-11-28 |
+| pylon Viewer recording skips frames by default ("Record a frame every 40 ms") and saves TIFF as 25 MB RGB | Record "every 1 Frame(s)" and save as Raw (8.3 MB Bayer), which keeps up at 45 fps | 2026-11-30 |
+| A camera settings file was a copy of the other camera's file | Check that each `.pfs` comes from the camera named in it (serial, save time, balance ratios) | 2026-11-30 |
+| A printed target's black read 88–102 of 255 | Print at best quality; avoid glare from room lights; shade the lens from stray light | 2026-11-30 |
+| Low free memory (Chrome, VS Code) risks dropped frames during acquisition tests | Close large programs first; record available memory with each test | 2026-11-30 |
+| `find_package(pylon)` does not find pylon on Windows, despite Basler's guide | Set `pylon_DIR` = `$ENV{PYLON_DEV_DIR}/CMake/pylon`. Its package version is 12.x, not the suite's 26.x | 2026-11-26 |
+| Programs opened before an install do not see new environment variables (`PYLON_DEV_DIR`, `PATH`) | Restart VS Code completely after an install | 2026-11-26 |
+| The laptop account has no administrator rights | Ask IT for every admin install in one request | 2026-11-26 |
+| `git mv` of a folder fails with "Permission denied" when another program holds it open | Close the program, or move the files one at a time | 2026-11-30 |
+
+## 2026-11-26: Basler live feed with C++ and pylon (in progress)
+- Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
+- Tried: IT installed Build Tools 2026 (18.12.1) and pylon 26.10.1. A throwaway CMake project that prints the pylon version was built and run, no commit
+- Result: compiler, CMake and pylon build and run together. `find_package(pylon)` failed until `pylon_DIR` pointed at `Development/CMake/pylon`. Camera not yet seen in pylon Viewer
+- Outcome: in progress, installs working
+- Why / lesson: ask IT for every admin install in one request. Basler's CMake file is not found automatically on Windows, despite the guide; set `pylon_DIR`. pylon's CMake version is 12.5.2, not 26.10
+- Next: steps, decisions and detail in `experiments/basler-pylon-live/SESSION_NOTES.md`
+
+## 2026-11-28: Both Basler cameras in pylon Viewer, frame rate (in progress)
+- Goal: Week 1 milestone, each of two Basler daA3840-45uc cameras captures stable images on its own
+- Tried: camera A (40314045) and camera B in pylon Viewer 15.3.1, one at a time, same cable and port. Camera A: factory settings loaded and saved to `experiments/basler-pylon-live/configs/camA_default.pfs`, then frame rate checked at 3840 × 2160, BayerRG8, exposure 15 ms. Laptop on mains, Balanced power plan
+- Result: both cameras give a live picture over USB 3 (camera A Device Link Speed 4,000,000,000). Camera A ran at 18.7 fps, 155.3 MB/s with factory settings; with `DeviceLinkThroughputLimitMode` Off, 45.0 fps, 373 MB/s (pylon Viewer status bar, read by the user). No dropout test yet
+- Outcome: in progress. Exposure, gain and white balance (step 3c) not done
+- Why / lesson: the factory throughput limit (160,000,000 bytes/s) silently caps a full-resolution frame rate at 18.7 fps; check it before any frame-rate measurement. At 45 fps one camera uses about 373 MB/s, near the practical USB 3 limit (Assumption)
+- Next: detail and pass-criteria questions in `experiments/basler-pylon-live/Week_1_Progress.md`
+
+## 2026-11-30: Week 1 milestone, image quality, saving and 5-minute acquisition (done, by the user's decision)
+- Goal: each Basler daA3840-45uc gives clear images, saves about 1,000 frames, and runs continuously for 5 minutes without drops (pass criteria PC-1 to PC-4 set by the user)
+- Tried: printed A4 target (`experiments/basler-pylon-live/targets/`); exposure 20,148 µs, gain 0 dB, white balance fixed, focus by hand; pylon Viewer recording as raw still images; pylon Viewer Continuous Shot for 5 minutes, counting with the stream statistics. Laptop on mains, Balanced plan, Chrome closed for the continuous test
+- Result: camera A saved 1,000 of 1,000 raw frames (8,294,400 bytes each) at 44.99 fps, no index gaps; continuous run 14,933 frames in 332 s, 44.98 fps, Missed Frame Count 0, Failed 0, no USB disconnect in the Windows log. Camera B: settings recorded and 45 fps; its saving and continuous runs reported by the user, not measured. Repository at `1f21b23` during the tests
+- Outcome: done (user, 2026-11-30); camera B's tasks 5 and 6 left as reported at the user's decision
+- Why / lesson: the printed black first read 88–102 of 255 from greyish toner, glare and stray light; reprint at best quality, side lighting and a paper lens hood fixed it. pylon Viewer saves TIFF as RGB (25 MB per frame) but Raw as the 8.3 MB Bayer frame, and Raw kept up at 45 fps. Its "Record a frame every 40 ms" default skips frames; use "every 1 Frame(s)". Check that settings files really come from the camera named in them (one was a copy of the other camera's file)
+- Next: open items in `experiments/basler-pylon-live/Week_1_Progress.md` under "Pending"
+
+## 2026-11-30: project reset [setup]
+- Goal: a simpler structure and workflow for the demo, with one home for each kind of information (decisions D-16 to D-24)
+- Did: audited the repo, the vault and Git history; moved the roadmap into the repo (`docs/roadmap.md`, all 148 vault checklist items carried over); added `docs/decisions.md`, `README.md`, `docs/coding-guide.md`; rewrote `docs/STATUS.md`, `docs/workflow.md`, `CLAUDE.md`; archived the product process and full environment design in `docs/archive/`; renamed `spikes/` to `experiments/` (README per experiment) and `poc-log.md` to `log.md`; added the `code-reviewer` agent and `/wrap-up` skill; archived the `requirement` skill; deleted 3 merged branches; tagged `m1-done` at `6588a54`. Branch `docs/project-reset`
+- Result: STATUS 53 → 27 lines, environment.md 288 → 74; three "next" lists → one roadmap. Hook tests: `node --test .claude/hooks/protect-records.test.mjs`, 25 of 25 pass. RN-005 figures script still runs from its new path
+- Outcome: done, pending the user's review and merge
+- Why / lesson: most of the confusion came from two rule sets on top of each other (the product process and "PoC mode"); the fix was to archive one, not to add a third. `git mv` of a folder failed on Windows with "Permission denied" because another program held the folder open; moving the files one at a time worked
+- Next: merge the reset; start M2 (OpenCV, Program 1)
