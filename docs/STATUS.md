@@ -8,11 +8,11 @@ Updated 2026-11-30. A snapshot of now, rewritten at the end of every session wit
 
 - **Learning:** Digital images, camera hardware and Basler ecosystem (roadmap M2, Learn 2–4)
 - **Researching:** nothing open
-- **Building:** project reset on branch `docs/project-reset` (D-16 to D-24); M2 code not started
+- **Building:** M2 code not started; the project reset is merged (PR #4)
 
 ## Next session
 
-1. Finish the project reset and merge it into `main`
+1. Create the M2 branch `milestone/m2-<purpose>` from an up-to-date `main` (Known pitfalls: use `git merge --ff-only origin/main` if `git pull` fails)
 2. M2 build: choose how to get OpenCV without administrator rights; add it to `docs/third-party.md`
 3. M2 build: Program 1, list the connected cameras (first CMake build)
 
@@ -23,5 +23,6 @@ Updated 2026-11-30. A snapshot of now, rewritten at the end of every session wit
 
 ## Recently done
 
-- 2026-11-30: project reset agreed; merged branches deleted; `m1-done` tag pushed
+- 2026-11-30: learning from mistakes added: Known pitfalls, rules from past mistakes, repeat check in `/wrap-up` (D-25)
+- 2026-11-30: project reset merged into `main` (PR #4, `cb55961`); merged branches deleted; `m1-done` tag pushed
 - 2026-11-30: M1 done. Camera A: 14,933 frames in 332 s at 44.98 fps, 0 missed, 0 failed
