@@ -59,3 +59,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: done
 - Why / lesson: `gh` is not installed, so the pull request was opened by the user from the push link. `git pull --ff-only` failed with "Cannot fast-forward to multiple branches"; `git merge --ff-only origin/main` worked (both now in Known pitfalls). Two slips by Claude, both corrected in the session: a README described the pen model before the file was read, and line counts were quoted before they were counted. Both break existing `CLAUDE.md` evidence rules; first occurrence, so no new rule
 - Next: M2 on a new branch `milestone/m2-<purpose>`: OpenCV without administrator rights, then Program 1
+
+## 2026-12-01: keep milestone branches [setup]
+- Goal: decide what happens to branches after they are merged
+- Did: D-26 replaces D-23: `milestone/` branches are kept after merging, locally and on GitHub; `docs/`, `fix/` and `setup/` branches are deleted. Restored the M1 branch `spike/basler-pylon-live` at `a36243c` (merged via PR #3), locally and on GitHub. PR #5 merged (`4632199`) and its branch deleted. Branch `docs/keep-milestone-branches`, commit `3f9c117`
+- Result: `main` updated with `git merge --ff-only origin/main` (Known pitfalls) without error
+- Outcome: done
+- Why / lesson: deleting a merged branch loses no commits, but the user wants each milestone's branch kept to look back at
+- Next: merge the pull request for `docs/keep-milestone-branches`; then start M2
