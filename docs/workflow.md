@@ -23,7 +23,7 @@ Not every item needs every step. Skip an experiment when nothing is uncertain; s
 2. If the milestone needs pass criteria, the user sets them. Claude may suggest what needs a value, never the value.
 3. Work through the roadmap items: learn enough, experiment where something is unproven, build, measure, tick.
 4. Before merging: run the `code-reviewer` agent and `/code-review` on the branch. Fix the findings, or the user decides to leave them, with the reason in the pull request.
-5. The user declares the milestone done. Pull request into `main`, merged by the user or by Claude after the user approves the command; tag `mN-done`; delete the branch; update the roadmap.
+5. The user declares the milestone done. Pull request into `main`, merged by the user or by Claude after the user approves the command; tag `mN-done`; keep the branch; update the roadmap.
 
 ## Experiments
 
@@ -109,6 +109,7 @@ Hazard notes (`docs/risk/`) are written only when something could harm a patient
 - Message: `<scope>: <what changed>`. Scopes: `app`, `exp/<name>`, `docs`, `roadmap`, `setup`. Add a record ID when one is involved (`exp/marker-detect: RN-006 ...`). The body says why, and gives numbers.
 - Merging: pull request into `main` with a merge commit, merged by the user or by Claude after the user approves the command.
 - Tags: `mN-done` on the merge commit of each finished milestone.
+- After merging: keep `milestone/` branches, locally and on GitHub. Delete `docs/`, `fix/` and `setup/` branches; their commits stay in `main`.
 - Never rewrite published history or force-push.
 
 ## Reviews
