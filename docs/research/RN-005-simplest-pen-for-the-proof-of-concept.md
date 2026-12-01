@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | State | Draft |
+| For the demo | Replaced by D-27 (2026-12-01): the demo uses the two-level pen with 2 + 2 AprilTags from spec v0.1. This note stays as background for the product |
 | Date | 2026-11-25 |
 | Question | What is the simplest, lowest-cost pen that can prove single-camera tip tracking in the proof of concept, with passive markers in room light, and which other pen approaches should be kept for the product? |
 | Decision it supports | Which test pen to build for the camera spike, and which grip and lean range to design for. The final choice joins the combined decision on camera, lens, filter and markers (STATUS, Next 5) |

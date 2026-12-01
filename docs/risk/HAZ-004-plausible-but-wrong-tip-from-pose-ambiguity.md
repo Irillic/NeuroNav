@@ -4,7 +4,7 @@
 |---|---|
 | State | Open |
 | Date | 2026-11-25 |
-| Related | RN-005, RN-003, HAZ-003 |
+| Related | RN-005, RN-003, HAZ-003, D-27, D-29 |
 
 ## Hazard
 
@@ -27,6 +27,8 @@ The tracker reports a tip position that is wrong by millimetres or more, but not
 
 These are ideas, not decisions.
 
+- Decided for the demo (2026-12-01): the pen has two parallel tag levels 80 mm apart (D-27), and a tip is reported only when both levels are seen, never from one level alone (D-29). The corners of the two levels together do not lie in one plane.
+- Under D-29 a level may be seen by one camera only, which gives weaker depth: report which tags and cameras each tip used.
 - Use marker heads with faces at different angles, so that more than one plane is seen at every lean (RN-005, recommendation 1).
 - Treat a pose computed from a single plane as low confidence, or reject it.
 - Compare both pose solutions and flag the frame when they are close in fit.

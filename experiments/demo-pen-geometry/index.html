@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pen occlusion explainer (spec v0.1 concept)</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --ramp-0: #84b9f3; --ramp-1: #519ced; --ramp-2: #257de0; --ramp-3: #1b64be; --ramp-4: #0e3d7e;
+    --good: #0aac23;
+    --critical: #dc3c3d;
+    --plate-upper: #d8d4c8;
+    --plate-lower: #b9b2a0;
+    --plate-edge: #7d7869;
+    --shaft: #3b3b39;
+    --needle: #8a8a86;
+    --sensor-out: rgba(137, 135, 129, 0.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface-1: #191919;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --ramp-0: #1757ac; --ramp-1: #2370cd; --ramp-2: #338ced; --ramp-3: #6aabf1; --ramp-4: #b6d5f8;
+      --plate-upper: #6f6b60;
+      --plate-lower: #545047;
+      --plate-edge: #a29d8e;
+      --shaft: #c9c8c2;
+      --needle: #8a8a86;
+      --sensor-out: rgba(137, 135, 129, 0.25);
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
+    --ramp-0: #1757ac; --ramp-1: #2370cd; --ramp-2: #338ced; --ramp-3: #6aabf1; --ramp-4: #b6d5f8;
+    --plate-upper: #6f6b60; --plate-lower: #545047; --plate-edge: #a29d8e; --shaft: #c9c8c2;
+    --needle: #8a8a86; --sensor-out: rgba(137, 135, 129, 0.25);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page); color: var(--text-primary);
+    padding: 20px 24px 40px; line-height: 1.45; font-size: 14px; min-height: 100vh;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  h2 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+  h3 { font-size: 13px; margin: 14px 0 6px; font-weight: 600; color: var(--text-secondary); }
+  p { margin: 0 0 8px; }
+  .lede { color: var(--text-secondary); max-width: 1100px; }
+  .summary { font-weight: 600; margin: 10px 0 14px; }
+  .layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .wide { grid-column: 1 / -1; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .sub { color: var(--text-secondary); font-size: 12px; }
+  .control { margin-bottom: 8px; }
+  .control label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 1px; }
+  .control .val { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
+  .control input[type=range] { width: 100%; }
+  select { padding: 3px; font: inherit; font-size: 13px; }
+  .presets { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .presets button { font: inherit; font-size: 12px; text-align: left; padding: 5px 8px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--page); color: var(--text-primary); cursor: pointer; }
+  .presets button:hover { border-color: var(--axis); }
+  .derived { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin-top: 6px; align-items: center; }
+  .legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .mapwrap { position: relative; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; max-width: 240px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  th.num { text-align: right; }
+  .icon-good { color: var(--good); font-weight: 700; }
+  .icon-bad { color: var(--critical); font-weight: 700; }
+  details { margin-top: 8px; font-size: 12px; }
+  details table { font-size: 12px; }
+  details td, details th { padding: 2px 5px; text-align: center; }
+  ul.assume { margin: 0; padding-left: 18px; color: var(--text-secondary); }
+  ul.assume li { margin-bottom: 3px; }
+  .foot { color: var(--text-secondary); font-size: 12px; margin-top: 16px; }
+  @media (max-width: 1150px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) { .panels { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Pen occlusion explainer: what each overhead camera can see</h1>
+  <p class="lede">Concept from <i>Physical Design Specification v0.1</i>: a rigid pen with two levels of upward-facing AprilTags, two tags per level, the upper level larger than the lower. Both cameras look down from above, so the upper level can hide the lower tags. Move the sliders to see which tags each camera sees. <b>All sizes are example values</b>: the spec has no dimensions yet (spec &sect;11).</p>
+  <p class="summary" id="summary"></p>
+
+  <div class="layout">
+    <aside class="card">
+      <h2>Start from</h2>
+      <div class="presets">
+        <button type="button" data-preset="spec">Spec concept: pairs aligned, upper level larger (example sizes)</button>
+        <button type="button" data-preset="proposed">Assumed demo pen: within spec &sect;4, lower tags stick out past the upper level</button>
+        <button type="button" data-preset="outboard">Example only: lower tags further out than the upper level</button>
+        <button type="button" data-preset="turned">Example only: lower pair turned 90&deg; about the shaft</button>
+      </div>
+      <p class="sub">The two "example only" layouts differ from spec &sect;4. They show what changes visibility, not a proposal.</p>
+
+      <h3>Pen pose</h3>
+      <div id="g-pose"></div>
+
+      <h3>Pen geometry (examples)</h3>
+      <div class="control">
+        <label for="in-mode">Each level is</label>
+        <select id="in-mode">
+          <option value="plate">one plate carrying both tags (spec &sect;4)</option>
+          <option value="paddle">two separate paddles, one tag each</option>
+        </select>
+      </div>
+      <div id="g-geom"></div>
+      <p class="derived" id="d-geom"></p>
+
+      <h3>Cameras (examples)</h3>
+      <div id="g-rig"></div>
+      <p class="derived" id="d-rig"></p>
+    </aside>
+
+    <main class="panels">
+      <section class="card">
+        <div class="card-head">
+          <h2>Side view with lines of sight</h2>
+          <select id="in-side" aria-label="Side view direction">
+            <option value="xz">from the front (X across)</option>
+            <option value="yz">from the side (Y across)</option>
+          </select>
+        </div>
+        <p class="sub">Lines run from both edges of each lower tag toward each camera. The cameras are far above this view.</p>
+        <svg id="side" viewBox="0 0 460 420" role="img" aria-label="Side view of the pen with lines of sight from the lower tags to both cameras"></svg>
+        <div class="legend">
+          <span><svg width="28" height="10" style="display:inline-block;width:28px;vertical-align:middle"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--good)" stroke-width="2"/></svg>clear line of sight</span>
+          <span><svg width="28" height="10" style="display:inline-block;width:28px;vertical-align:middle"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--critical)" stroke-width="2" stroke-dasharray="5 3"/></svg>blocked; &times; marks where</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Which lean poses can be tracked</h2>
+          <select id="in-rule" aria-label="Visibility rule">
+            <option value="B">Rule B (chosen)</option>
+            <option value="A">Rule A (stricter)</option>
+          </select>
+        </div>
+        <p class="sub">Each cell is one pose: distance from the centre is the lean from vertical, the angle is the lean direction. Rotation about the shaft, tip position and geometry are as set on the left. Rule B: both levels seen, each by at least one camera. Rule A: all four tags seen by both cameras. Click a cell to move the pen there.</p>
+        <div class="mapwrap">
+          <svg id="map" viewBox="0 0 400 400" role="img" aria-label="Polar map of lean poses coloured by the number of tags fully visible in both cameras"></svg>
+          <div id="tooltip" class="tooltip" hidden></div>
+        </div>
+        <div class="legend" id="maplegend"></div>
+        <details>
+          <summary>The map as a table</summary>
+          <div id="maptable"></div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Camera A view</h2>
+        <p class="sub" id="sub-A"></p>
+        <svg id="cam-A" viewBox="0 0 360 250" role="img" aria-label="What camera A sees of the pen"></svg>
+      </section>
+
+      <section class="card">
+        <h2>Camera B view</h2>
+        <p class="sub" id="sub-B"></p>
+        <svg id="cam-B" viewBox="0 0 360 250" role="img" aria-label="What camera B sees of the pen"></svg>
+      </section>
+
+      <section class="card wide">
+        <h2>Each tag in each camera</h2>
+        <div id="tbl"></div>
+      </section>
+
+      <section class="card wide">
+        <h2>What this model assumes</h2>
+        <ul class="assume">
+          <li><b>Geometry only, not measured.</b> Figures here are Assumptions until checked with the real pen and cameras.</li>
+          <li>World frame, in mm: origin on the working surface below the midpoint between the cameras; X along the camera baseline, toward camera B; Y along the surface; Z up.</li>
+          <li>Cameras: ideal pinhole, 12 mm lens, 2.0 &micro;m pixels, 3840 &times; 2160 (RN-004 F2), looking straight down, long image side along X. No lens distortion, no toe-in. Real image orientation depends on mounting.</li>
+          <li>Plates and paddles are flat rectangles with no thickness, centred on the shaft. The shaft runs from the lower level to the upper level, plus the length set on the left above it (the spec does not say; any shaft end above the upper level can hide the inner edge of an upper tag). The needle below the lower level hides nothing.</li>
+          <li>The image's short side (216&ndash;252 mm at 600&ndash;700 mm) runs along Y, so leaning far toward &plusmn;Y can take the upper tags out of the picture.</li>
+          <li>"Fully visible" means every point of a 7 &times; 7 grid over the tag's black square has a clear line to the camera and the tag faces the camera. The map uses a 5 &times; 5 grid. The white border around the tag is not checked.</li>
+          <li><b>Not modelled:</b> the operator's hand (it grips between the levels and may also hide the lower tags); blur from the fixed F1.6 aperture; glare; whether the detector finds a tag seen at a steep angle. The view angle is shown, but no limit is applied: that needs measuring.</li>
+          <li>Rule B (chosen by the user, 2026-12-01): a tip is reported only when both levels are seen, each by at least one camera. Assumption: a level counts as seen when at least one of its tags is fully visible in at least one camera.</li>
+          <li>The tag patterns drawn are decoration, not real 36h11 codes.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <p class="foot">Local file; it makes no network requests. Written 2026-12-01 for the demo pen (spec v0.1; D-27 to D-29). Open with <code>#proposed</code> at the end of the address to start from the assumed demo pen. See <code>README.md</code> in this folder.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- constants (units: mm, px, degrees) ----------
+  const PIX = 0.002, FOCAL = 12, K = FOCAL / PIX;   // focal length in pixels
+  const HALF_W = 1920, HALF_H = 1080;                // half sensor size, px
+  const N_FULL = 7, N_MAP = 5;                       // sample grid per tag
+  const MAP_LEAN_STEP = 3, MAP_LEAN_MAX = 60, MAP_DIR_STEP = 10;
+
+  const BASE = { lean: 0, dir: 0, rot: 0, tipX: 0, tipY: 0, L0: 80, sp: 80, tag: 20,
+    aU: 22, mU: 8, dU: 36, aL: 22, mL: 3, dL: 26, turnL: 0, incl: 0, shaftD: 10, stub: 0, camH: 810, base: 200, mode: "plate" };
+  const PRESETS = {
+    spec: Object.assign({}, BASE),
+    proposed: Object.assign({}, BASE, { aU: 20, mU: 2, dU: 50, aL: 50, mL: 2, dL: 24 }),
+    outboard: Object.assign({}, BASE, { aL: 70 }),
+    turned: Object.assign({}, BASE, { turnL: 90, aL: 32 }),
+  };
+
+  const CONTROLS = [
+    { g: "pose", k: "lean", label: "Lean from vertical", min: 0, max: 60, step: 1, unit: "°" },
+    { g: "pose", k: "dir", label: "Lean direction (0° toward camera B, 90° toward +Y)", min: 0, max: 359, step: 1, unit: "°" },
+    { g: "pose", k: "rot", label: "Rotation about the shaft", min: -180, max: 180, step: 1, unit: "°" },
+    { g: "pose", k: "tipX", label: "Tip position X", min: -150, max: 150, step: 1, unit: " mm" },
+    { g: "pose", k: "tipY", label: "Tip position Y", min: -100, max: 100, step: 1, unit: " mm" },
+    { g: "geom", k: "L0", label: "Lower level above the tip", min: 20, max: 200, step: 1, unit: " mm" },
+    { g: "geom", k: "sp", label: "Spacing between the levels", min: 20, max: 200, step: 1, unit: " mm" },
+    { g: "geom", k: "tag", label: "Tag size (black square)", min: 10, max: 40, step: 1, unit: " mm" },
+    { g: "geom", k: "aU", label: "Upper tags: centre from shaft axis", min: 8, max: 100, step: 1, unit: " mm" },
+    { g: "geom", k: "mU", label: "Upper level: margin beyond the tags, along the pair", min: 0, max: 30, step: 1, unit: " mm" },
+    { g: "geom", k: "dU", label: "Upper level: depth across the pair", min: 10, max: 100, step: 1, unit: " mm" },
+    { g: "geom", k: "aL", label: "Lower tags: centre from shaft axis", min: 8, max: 100, step: 1, unit: " mm" },
+    { g: "geom", k: "mL", label: "Lower level: margin beyond the tags, along the pair", min: 0, max: 30, step: 1, unit: " mm" },
+    { g: "geom", k: "dL", label: "Lower level: depth across the pair", min: 10, max: 100, step: 1, unit: " mm" },
+    { g: "geom", k: "turnL", label: "Lower pair turned about the shaft (spec: 0°)", min: 0, max: 90, step: 1, unit: "°" },
+    { g: "geom", k: "incl", label: "Plates tilted relative to the shaft (spec: slight, TBD)", min: -20, max: 20, step: 1, unit: "°" },
+    { g: "geom", k: "shaftD", label: "Shaft diameter", min: 4, max: 20, step: 1, unit: " mm" },
+    { g: "geom", k: "stub", label: "Shaft above the upper level (spec: not stated)", min: 0, max: 100, step: 5, unit: " mm" },
+    { g: "rig", k: "camH", label: "Camera height above the working surface", min: 450, max: 1100, step: 5, unit: " mm" },
+    { g: "rig", k: "base", label: "Distance between the cameras (baseline)", min: 0, max: 400, step: 5, unit: " mm" },
+  ];
+
+  const startPreset = PRESETS[location.hash.slice(1)] ? location.hash.slice(1) : "spec";
+  let S = Object.assign({}, PRESETS[startPreset]);
+  let sideMode = "xz";
+  let rule = "B";
+  let mapCells = null, mapDirty = true, frame = 0;
+
+  // ---------- vector helpers ----------
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.sqrt(dot(a, a));
+  const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+  function rotAbout(p, k, ang) {           // Rodrigues rotation of p about unit axis k
+    const c = Math.cos(ang), s = Math.sin(ang), kd = dot(k, p), kx = cross(k, p);
+    return [0, 1, 2].map(i => p[i] * c + kx[i] * s + k[i] * kd * (1 - c));
+  }
+
+  // ---------- pen model ----------
+  function buildPen(s) {
+    const th = rad(s.lean), ph = rad(s.dir), al = rad(s.incl), t = s.tag;
+    const k = [-Math.sin(ph), Math.cos(ph), 0];          // tilt axis: top leans toward direction ph
+    const tilt = p => (th === 0 ? p : rotAbout(p, k, th));
+    const u = tilt([0, 0, 1]);                            // shaft axis, tip to top
+    const T = [s.tipX, s.tipY, 0];                        // tip on the working surface
+    const defs = [
+      { key: "U", label: "upper level", h: s.L0 + s.sp, a: s.aU, m: s.mU, dep: s.dU, turn: 0 },
+      { key: "L", label: "lower level", h: s.L0, a: s.aL, m: s.mL, dep: s.dL, turn: rad(s.turnL) },
+    ];
+    const levels = defs.map((d, li) => {
+      const ang = rad(s.rot) + d.turn;
+      const ex = tilt([Math.cos(ang), Math.sin(ang), 0]);   // along the tag pair
+      const ey0 = tilt([-Math.sin(ang), Math.cos(ang), 0]);
+      const ey = add(mul(ey0, Math.cos(al)), mul(u, Math.sin(al)));
+      const n = sub(mul(u, Math.cos(al)), mul(ey0, Math.sin(al)));   // face normal
+      const C = add(T, mul(u, d.h));
+      const tags = [-1, 1].map((sg, i) => ({ name: d.key + (i + 1), level: li, c: add(C, mul(ex, sg * d.a)), ex, ey, n, half: t / 2 }));
+      const pad = t / 2 + d.m;
+      const rects = s.mode === "plate"
+        ? [{ c: C, ex, ey, n, hx: d.a + pad, hy: d.dep / 2 }]
+        : tags.map(tg => ({ c: tg.c, ex, ey, n, hx: pad, hy: d.dep / 2 }));
+      return { key: d.key, label: d.label, C, ex, ey, n, tags, rects };
+    });
+    const shaft = { A: add(T, mul(u, s.L0)), B: add(T, mul(u, s.L0 + s.sp + s.stub)), r: s.shaftD / 2 };
+    return { T, u, levels, tags: levels[0].tags.concat(levels[1].tags), shaft };
+  }
+
+  function cameras(s) {
+    return [{ name: "A", pos: [-s.base / 2, 0, s.camH] }, { name: "B", pos: [s.base / 2, 0, s.camH] }];
+  }
+
+  const tagPoint = (tag, fx, fy, lift) => add(add(add(tag.c, mul(tag.ex, fx)), mul(tag.ey, fy)), mul(tag.n, lift || 0));
+  const rectCorners = r => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(r.c, mul(r.ex, a * r.hx)), mul(r.ey, b * r.hy)));
+
+  // ---------- occlusion ----------
+  function hitRect(r, P, d) {            // segment P -> P + d, returns t in (0, 1) or -1
+    const den = dot(r.n, d);
+    if (Math.abs(den) < 1e-12) return -1;
+    const t = dot(r.n, sub(r.c, P)) / den;
+    if (t <= 1e-6 || t >= 1) return -1;
+    const q = sub(add(P, mul(d, t)), r.c);
+    return (Math.abs(dot(q, r.ex)) <= r.hx && Math.abs(dot(q, r.ey)) <= r.hy) ? t : -1;
+  }
+  function hitShaft(sh, P, d) {          // finite cylinder
+    const axis = sub(sh.B, sh.A), h = len(axis), w = mul(axis, 1 / h);
+    const m = sub(P, sh.A), dw = dot(d, w), mw = dot(m, w);
+    const dp = sub(d, mul(w, dw)), mp = sub(m, mul(w, mw));
+    const a = dot(dp, dp), b = 2 * dot(mp, dp), c = dot(mp, mp) - sh.r * sh.r;
+    let lo, hi;
+    if (a < 1e-12) { if (c > 0) return -1; lo = -Infinity; hi = Infinity; }
+    else {
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) return -1;
+      const q = Math.sqrt(disc); lo = (-b - q) / (2 * a); hi = (-b + q) / (2 * a);
+    }
+    if (Math.abs(dw) < 1e-12) { if (mw < 0 || mw > h) return -1; }
+    else {
+      let tA = -mw / dw, tB = (h - mw) / dw;
+      if (tA > tB) { const x = tA; tA = tB; tB = x; }
+      lo = Math.max(lo, tA); hi = Math.min(hi, tB);
+    }
+    lo = Math.max(lo, 1e-6); hi = Math.min(hi, 1);
+    return lo <= hi ? lo : -1;
+  }
+  function firstHit(pen, li, P, d) {
+    let best = -1, by = null;
+    pen.levels.forEach((lv, j) => {
+      if (j === li) return;
+      lv.rects.forEach(r => { const t = hitRect(r, P, d); if (t > 0 && (best < 0 || t < best)) { best = t; by = lv.label; } });
+    });
+    const ts = hitShaft(pen.shaft, P, d);
+    if (ts > 0 && (best < 0 || ts < best)) { best = ts; by = "shaft"; }
+    return best > 0 ? { t: best, by } : null;
+  }
+  function project(cam, p) {             // sensor px from centre: +u along +X, +v along +Y
+    const D = cam.pos[2] - p[2];
+    if (D <= 1) return null;
+    return [(p[0] - cam.pos[0]) * K / D, (p[1] - cam.pos[1]) * K / D, D];
+  }
+  function tagVis(pen, tag, cam, N) {
+    const toCam = sub(cam.pos, tag.c), dist = len(toCam);
+    const cosA = dot(tag.n, toCam) / dist;
+    const angle = deg(Math.acos(Math.max(-1, Math.min(1, cosA))));
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => tagPoint(tag, a * tag.half, b * tag.half));
+    const inImage = corners.every(p => { const q = project(cam, p); return q && Math.abs(q[0]) <= HALF_W && Math.abs(q[1]) <= HALF_H; });
+    const sizePx = 2 * tag.half * K / (cam.pos[2] - tag.c[2]);
+    const res = { status: "", frac: 0, angle, dist, sizePx, inImage, by: null, full: false };
+    if (cosA <= 0) { res.status = "away"; return res; }
+    let vis = 0, tot = 0; const byCount = {};
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const fx = -tag.half + 2 * tag.half * i / (N - 1), fy = -tag.half + 2 * tag.half * j / (N - 1);
+        const P = tagPoint(tag, fx, fy, 0.01);
+        const h = firstHit(pen, tag.level, P, sub(cam.pos, P));
+        tot++;
+        if (!h) vis++; else byCount[h.by] = (byCount[h.by] || 0) + 1;
+      }
+    }
+    res.frac = vis / tot;
+    res.by = Object.keys(byCount).sort((a, b) => byCount[b] - byCount[a])[0] || null;
+    res.status = !inImage ? "outside" : res.frac === 1 ? "full" : res.frac === 0 ? "hidden" : "partial";
+    res.full = res.status === "full";
+    return res;
+  }
+
+  // ---------- text helpers ----------
+  function statusOf(r) {
+    switch (r.status) {
+      case "full": return { icon: "✓", good: true, text: "Fully visible", short: "" };
+      case "hidden": return { icon: "✕", good: false, text: "Hidden by the " + r.by, short: "hidden" };
+      case "partial": { const p = Math.round((1 - r.frac) * 100); return { icon: "◐", good: false, text: p + "% hidden by the " + r.by, short: p + "% hidden" }; }
+      case "away": return { icon: "✕", good: false, text: "Faces away from the camera", short: "faces away" };
+      default: return { icon: "✕", good: false, text: "Outside the image", short: "outside image" };
+    }
+  }
+  const f0 = x => Math.round(x).toString();
+  const poly = pts => pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  function tagBits(name) {
+    let h = 7;
+    for (const ch of name) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+    const bits = [];
+    for (let i = 0; i < 36; i++) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; bits.push((h >>> 16) & 1); }
+    return bits;
+  }
+
+  // ---------- side view ----------
+  function renderSide(pen, cams) {
+    const W = 460, H = 420, pad = 18;
+    const P2 = sideMode === "xz" ? p => [p[0], p[2]] : p => [p[1], p[2]];
+    const pts = [pen.T, pen.shaft.B];
+    pen.levels.forEach(lv => lv.rects.forEach(r => rectCorners(r).forEach(c => pts.push(c))));
+    const hs = pts.map(p => P2(p)[0]), zs = pts.map(p => p[2]);
+    const hMin = Math.min(...hs) - 45, hMax = Math.max(...hs) + 45, zMin = -22, zMax = Math.max(...zs) + 80;
+    const sc = Math.min((W - 2 * pad) / (hMax - hMin), (H - 2 * pad) / (zMax - zMin));
+    const hc = (hMin + hMax) / 2, zc = (zMin + zMax) / 2;
+    const X = h => W / 2 + (h - hc) * sc, Y = z => H / 2 - (z - zc) * sc;
+    const pt = p => { const q = P2(p); return [X(q[0]), Y(q[1])]; };
+    const zTop = zc + (H / 2) / sc;
+    let out = "";
+
+    // working surface
+    out += `<line x1="0" y1="${Y(0).toFixed(1)}" x2="${W}" y2="${Y(0).toFixed(1)}" stroke="var(--axis)" stroke-width="1.5"/>`;
+    out += `<text x="6" y="${(Y(0) + 14).toFixed(1)}" font-size="11" fill="var(--text-secondary)">working surface</text>`;
+
+    // lines of sight from both edges of each lower tag
+    const exits = { A: [], B: [] };
+    const lower = pen.levels[1];
+    lower.tags.forEach(tag => {
+      [-1, 1].forEach(sg => {
+        const P = tagPoint(tag, sg * tag.half, 0, 0.01);
+        cams.forEach(cam => {
+          const d = sub(cam.pos, P);
+          const tTop = d[2] > 1e-9 ? (zTop - P[2]) / d[2] : 1;
+          const E = add(P, mul(d, Math.min(tTop, 1)));
+          const hit = firstHit(pen, 1, P, d);
+          const [x1, y1] = pt(P), [x2, y2] = pt(E);
+          exits[cam.name].push(x2);
+          if (hit) {
+            out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--critical)" stroke-width="1.5" stroke-dasharray="5 3" opacity="0.9"/>`;
+          } else {
+            out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--good)" stroke-width="1.5"/>`;
+          }
+          if (hit) {
+            const [hx, hy] = pt(add(P, mul(d, hit.t)));
+            out += `<g stroke="var(--critical)" stroke-width="2"><line x1="${hx - 4}" y1="${hy - 4}" x2="${hx + 4}" y2="${hy + 4}"/><line x1="${hx - 4}" y1="${hy + 4}" x2="${hx + 4}" y2="${hy - 4}"/></g>`;
+          }
+        });
+      });
+    });
+    cams.forEach(cam => {
+      const xs = exits[cam.name];
+      const x = Math.max(44, Math.min(W - 44, xs.reduce((a, b) => a + b, 0) / xs.length));
+      out += `<text x="${x.toFixed(1)}" y="13" font-size="11" text-anchor="middle" fill="var(--text-secondary)" class="halo">↑ to camera ${cam.name}</text>`;
+    });
+
+    // needle and shaft
+    const [tx, ty] = pt(pen.T), [ax, ay] = pt(pen.shaft.A), [bx, by] = pt(pen.shaft.B);
+    out += `<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="var(--needle)" stroke-width="2"/>`;
+    out += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="var(--shaft)" stroke-width="${Math.max(2, S.shaftD * sc).toFixed(1)}"/>`;
+
+    // plates and tags, lower first
+    [1, 0].forEach(li => {
+      const lv = pen.levels[li];
+      const fill = li === 0 ? "var(--plate-upper)" : "var(--plate-lower)";
+      lv.rects.forEach(r => { out += `<polygon points="${poly(rectCorners(r).map(pt))}" fill="${fill}" stroke="var(--plate-edge)" stroke-width="3" stroke-linejoin="round"/>`; });
+      lv.tags.forEach(tag => {
+        const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => pt(tagPoint(tag, a * tag.half, b * tag.half, 1.2)));
+        out += `<polygon points="${poly(c)}" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>`;
+      });
+      // labels, merged when the two tags project onto the same place
+      const lp = lv.tags.map(tag => pt(tag.c));
+      const dy = li === 0 ? -12 : 20;
+      if (Math.abs(lp[0][0] - lp[1][0]) < 26) {
+        out += `<text x="${((lp[0][0] + lp[1][0]) / 2).toFixed(1)}" y="${(Math.min(lp[0][1], lp[1][1]) + dy).toFixed(1)}" font-size="11" text-anchor="middle" fill="var(--text-primary)" class="halo">${lv.tags[0].name}, ${lv.tags[1].name}</text>`;
+      } else {
+        lv.tags.forEach((tag, i) => { out += `<text x="${lp[i][0].toFixed(1)}" y="${(lp[i][1] + dy).toFixed(1)}" font-size="11" text-anchor="middle" fill="var(--text-primary)" class="halo">${tag.name}</text>`; });
+      }
+    });
+
+    // scale bar and axis note
+    const bar = 50 * sc;
+    out += `<line x1="${pad}" y1="${H - 10}" x2="${(pad + bar).toFixed(1)}" y2="${H - 10}" stroke="var(--text-secondary)" stroke-width="2"/>`;
+    out += `<text x="${(pad + bar + 6).toFixed(1)}" y="${H - 6}" font-size="11" fill="var(--text-secondary)">50 mm</text>`;
+    out += `<text x="${W - 6}" y="${H - 6}" font-size="11" text-anchor="end" fill="var(--text-secondary)">${sideMode === "xz" ? "X, toward camera B →" : "Y →"}</text>`;
+    document.getElementById("side").innerHTML = out;
+  }
+
+  // ---------- camera views ----------
+  function renderCam(pen, cam, vis) {
+    const W = 360, H = 250;
+    const all = [pen.T, pen.shaft.B];
+    pen.levels.forEach(lv => lv.rects.forEach(r => rectCorners(r).forEach(c => all.push(c))));
+    const pj = all.map(p => project(cam, p)).filter(Boolean);
+    const svg = document.getElementById("cam-" + cam.name);
+    if (pj.length < all.length) { svg.innerHTML = `<text x="180" y="125" text-anchor="middle" font-size="13" fill="var(--text-secondary)">Camera is not above the whole pen</text>`; return; }
+    const us = pj.map(q => q[0]), vs = pj.map(q => q[1]);
+    const uMin = Math.min(...us), uMax = Math.max(...us), vMin = Math.min(...vs), vMax = Math.max(...vs);
+    const spanU = Math.max(500, (uMax - uMin) * 1.2 + 160), spanV = Math.max(500 * H / W, (vMax - vMin) * 1.2 + 260);
+    const uc = (uMin + uMax) / 2, vc = (vMin + vMax) / 2, sc = Math.min(W / spanU, H / spanV);
+    const SX = u => W / 2 + (u - uc) * sc, SY = v => H / 2 - (v - vc) * sc;
+    const toS = p => { const q = project(cam, p); return [SX(q[0]), SY(q[1])]; };
+    const depth = p => cam.pos[2] - p[2];
+    let out = "";
+
+    // outside the image: shaded
+    const x0 = SX(-HALF_W), x1 = SX(HALF_W), y0 = SY(HALF_H), y1 = SY(-HALF_H);
+    out += `<path d="M-5,-5H${W + 5}V${H + 5}H-5Z M${x0.toFixed(1)},${y0.toFixed(1)}H${x1.toFixed(1)}V${y1.toFixed(1)}H${x0.toFixed(1)}Z" fill-rule="evenodd" fill="var(--sensor-out)"/>`;
+
+    function shaftSvg(p1, p2, diam, color) {
+      const s1 = toS(p1), s2 = toS(p2);
+      const w1 = diam * K / depth(p1) * sc / 2, w2 = diam * K / depth(p2) * sc / 2;
+      const dx = s2[0] - s1[0], dy = s2[1] - s1[1], L = Math.hypot(dx, dy);
+      let o = `<circle cx="${s1[0].toFixed(1)}" cy="${s1[1].toFixed(1)}" r="${w1.toFixed(1)}" fill="${color}"/><circle cx="${s2[0].toFixed(1)}" cy="${s2[1].toFixed(1)}" r="${w2.toFixed(1)}" fill="${color}"/>`;
+      if (L > 0.5) {
+        const nx = -dy / L, ny = dx / L;
+        o += `<polygon points="${poly([[s1[0] + nx * w1, s1[1] + ny * w1], [s2[0] + nx * w2, s2[1] + ny * w2], [s2[0] - nx * w2, s2[1] - ny * w2], [s1[0] - nx * w1, s1[1] - ny * w1]])}" fill="${color}"/>`;
+      }
+      return o;
+    }
+    function tagSvg(tag) {
+      const h = tag.half, c = 2 * h / 8;
+      const quad = (a0, b0, a1, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([a, b]) => toS(tagPoint(tag, a, b, 0.3)));
+      let o = `<polygon points="${poly(quad(-h - c, -h - c, h + c, h + c))}" fill="#ffffff"/>`;
+      o += `<polygon points="${poly(quad(-h, -h, h, h))}" fill="#111111"/>`;
+      const bits = tagBits(tag.name);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+        if (!bits[i * 6 + j]) continue;
+        const a0 = -h + c * (1 + i), b0 = -h + c * (1 + j);
+        o += `<polygon points="${poly(quad(a0, b0, a0 + c, b0 + c))}" fill="#ffffff"/>`;
+      }
+      return o;
+    }
+    const mid = (a, b) => mul(add(a, b), 0.5);
+    const up = pen.levels[0], lo = pen.levels[1];
+    const groups = [
+      { d: depth(mid(pen.T, lo.C)), svg: () => { const s1 = toS(pen.T), s2 = toS(lo.C); return `<line x1="${s1[0].toFixed(1)}" y1="${s1[1].toFixed(1)}" x2="${s2[0].toFixed(1)}" y2="${s2[1].toFixed(1)}" stroke="var(--needle)" stroke-width="2"/>`; } },
+      { d: depth(mid(lo.C, up.C)), svg: () => shaftSvg(lo.C, up.C, S.shaftD, "var(--shaft)") },
+      { d: depth(mid(up.C, pen.shaft.B)), svg: () => shaftSvg(up.C, pen.shaft.B, S.shaftD, "var(--shaft)") },
+    ];
+    [up, lo].forEach((lv, li) => {
+      groups.push({ d: depth(lv.C), svg: () => {
+        const fill = li === 0 ? "var(--plate-upper)" : "var(--plate-lower)";
+        let o = "";
+        lv.rects.forEach(r => { o += `<polygon points="${poly(rectCorners(r).map(toS))}" fill="${fill}" stroke="var(--plate-edge)" stroke-width="1"/>`; });
+        lv.tags.forEach(tag => { if (dot(tag.n, sub(cam.pos, tag.c)) > 0) o += tagSvg(tag); });
+        return o;
+      } });
+    });
+    groups.sort((a, b) => b.d - a.d).forEach(g => { out += g.svg(); });
+
+    // overlays: outlines of tags that are not fully visible, and labels
+    // (upper-level labels above their tag, lower-level labels below, so stacked tags do not collide;
+    //  a tag clearly above or below the middle of the pen gets its label on its outer side)
+    const headY = (toS(up.C)[1] + toS(lo.C)[1]) / 2;
+    pen.tags.forEach(tag => {
+      const r = vis[tag.name][cam.name], st = statusOf(r);
+      const h = tag.half;
+      const outline = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => toS(tagPoint(tag, a, b, 0.3)));
+      if (!r.full) out += `<polygon points="${poly(outline)}" fill="none" stroke="${r.status === "away" ? "var(--text-secondary)" : "var(--critical)"}" stroke-width="2" stroke-dasharray="5 3"/>`;
+      const c = toS(tag.c);
+      const ys = outline.map(p => p[1]);
+      const above = c[1] < headY - 20 ? true : c[1] > headY + 20 ? false : tag.level === 0;
+      const ly = above ? Math.min(...ys) - 7 : Math.max(...ys) + 15;
+      const lx = Math.max(40, Math.min(W - 40, c[0]));
+      out += `<text x="${lx.toFixed(1)}" y="${Math.max(12, Math.min(H - 22, ly)).toFixed(1)}" font-size="11" text-anchor="middle" fill="var(--text-primary)" class="halo">${tag.name} <tspan fill="${st.good ? "var(--good)" : "var(--critical)"}" font-weight="700">${st.icon}</tspan>${st.short ? " " + st.short : ""}</text>`;
+    });
+
+    // scale bar at the depth of the lower level
+    const bar = 20 * K / depth(lo.C) * sc;
+    out += `<line x1="12" y1="${H - 10}" x2="${(12 + bar).toFixed(1)}" y2="${H - 10}" stroke="var(--text-secondary)" stroke-width="2"/>`;
+    out += `<text x="${(18 + bar).toFixed(1)}" y="${H - 6}" font-size="10" fill="var(--text-secondary)">20 mm at the lower level</text>`;
+    svg.innerHTML = out;
+
+    document.getElementById("sub-" + cam.name).textContent =
+      `Camera ${cam.name} at X = ${f0(cam.pos[0])} mm, ${f0(cam.pos[2])} mm above the working surface. Seen from above: +X right, +Y up; grey is outside the image.`;
+  }
+
+  // ---------- table and summary ----------
+  function renderTable(pen, cams, vis) {
+    let h = `<table><thead><tr><th>Tag</th>`;
+    cams.forEach(c => { h += `<th>Camera ${c.name}</th><th class="num">View angle</th><th class="num">Distance</th><th class="num">Tag in image</th>`; });
+    h += `</tr></thead><tbody>`;
+    pen.tags.forEach(tag => {
+      h += `<tr><td><b>${tag.name}</b> (${tag.level === 0 ? "upper" : "lower"})</td>`;
+      cams.forEach(c => {
+        const r = vis[tag.name][c.name], st = statusOf(r);
+        h += `<td><span class="${st.good ? "icon-good" : "icon-bad"}">${st.icon}</span> ${st.text}</td>`;
+        h += `<td class="num">${f0(r.angle)}°</td><td class="num">${f0(r.dist)} mm</td><td class="num">${f0(r.sizePx)} px</td>`;
+      });
+      h += `</tr>`;
+    });
+    h += `</tbody></table><p class="sub" style="margin-top:6px">View angle: between the tag's face normal and the line to the camera (0° = seen face-on). Tag in image: width of the black square, in pixels.</p>`;
+    document.getElementById("tbl").innerHTML = h;
+
+    const both = pen.tags.filter(t => cams.every(c => vis[t.name][c.name].full)).map(t => t.name);
+    const full = {};
+    pen.tags.forEach(t => { full[t.name] = {}; cams.forEach(c => { full[t.name][c.name] = vis[t.name][c.name].full; }); });
+    const seen = levelsSeen(pen, cams, full);
+    const ok = seen.every(x => x.length);
+    document.getElementById("summary").textContent =
+      `In this pose, rule B gives ${ok ? "tracking available" : "Tracking Unavailable"}: upper level ${seen[0].join(", ") || "not seen"}; lower level ${seen[1].join(", ") || "not seen"}. ` +
+      `Tags fully visible in both cameras (rule A): ${both.length} of 4.`;
+  }
+
+  // ---------- map ----------
+  // Rule B (user's choice, 2026-12-01): track only when BOTH levels are seen, each by at least one camera.
+  // Assumption: a level counts as seen when at least one of its tags is fully visible in at least one camera.
+  function levelsSeen(pen, cams, full) {
+    return pen.levels.map(lv => lv.tags
+      .filter(tg => cams.some(c => full[tg.name][c.name]))
+      .map(tg => tg.name + " in " + cams.filter(c => full[tg.name][c.name]).map(c => c.name).join("+")));
+  }
+  function computeMap() {
+    const cams = cameras(S), cells = [];
+    for (let lean = 0; lean <= MAP_LEAN_MAX; lean += MAP_LEAN_STEP) {
+      const dirs = [];
+      if (lean === 0) dirs.push(0); else for (let d = 0; d < 360; d += MAP_DIR_STEP) dirs.push(d);
+      dirs.forEach(dir => {
+        const pen = buildPen(Object.assign({}, S, { lean, dir }));
+        const full = {};
+        pen.tags.forEach(tg => { full[tg.name] = {}; cams.forEach(c => { full[tg.name][c.name] = tagVis(pen, tg, c, N_MAP).full; }); });
+        const miss = pen.tags.filter(tg => !cams.every(c => full[tg.name][c.name])).map(tg => tg.name);
+        const seen = levelsSeen(pen, cams, full);
+        cells.push({ lean, dir, count: 4 - miss.length, miss, seen, levels: seen.filter(x => x.length).length });
+      });
+    }
+    return cells;
+  }
+  const cellValue = c => (rule === "B" ? c.levels : c.count);
+  const cellRamp = c => (rule === "B" ? [0, 2, 4][c.levels] : c.count);
+  function cellText(c) {
+    const head = `Lean ${c.lean}°${c.lean ? ", toward " + c.dir + "°" : ""}: `;
+    if (rule === "B") {
+      return head + (c.levels === 2 ? "tracking available" : "Tracking Unavailable") +
+        `. Upper level: ${c.seen[0].join(", ") || "not seen"}. Lower level: ${c.seen[1].join(", ") || "not seen"}.`;
+    }
+    return head + `${c.count} of 4 tags fully visible in both cameras` + (c.miss.length ? `. Not in both: ${c.miss.join(", ")}.` : ".");
+  }
+  function renderMap() {
+    const W = 400, cx = 200, cy = 200, R = 160, rs = R / (MAP_LEAN_MAX + MAP_LEAN_STEP / 2);
+    const P = (r, a) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+    let out = "";
+    mapCells.forEach((c, i) => {
+      const fill = `var(--ramp-${cellRamp(c)})`;
+      if (c.lean === 0) {
+        out += `<circle data-i="${i}" cx="${cx}" cy="${cy}" r="${(MAP_LEAN_STEP / 2 * rs).toFixed(2)}" fill="${fill}" stroke="var(--surface-1)" stroke-width="1"/>`;
+        return;
+      }
+      const r0 = (c.lean - MAP_LEAN_STEP / 2) * rs, r1 = (c.lean + MAP_LEAN_STEP / 2) * rs;
+      const a0 = rad(c.dir - MAP_DIR_STEP / 2), a1 = rad(c.dir + MAP_DIR_STEP / 2);
+      const [x0, y0] = P(r1, a0), [x1, y1] = P(r1, a1), [x2, y2] = P(r0, a1), [x3, y3] = P(r0, a0);
+      out += `<path data-i="${i}" d="M${x0.toFixed(2)},${y0.toFixed(2)}A${r1.toFixed(2)},${r1.toFixed(2)} 0 0 0 ${x1.toFixed(2)},${y1.toFixed(2)}L${x2.toFixed(2)},${y2.toFixed(2)}A${r0.toFixed(2)},${r0.toFixed(2)} 0 0 1 ${x3.toFixed(2)},${y3.toFixed(2)}Z" fill="${fill}" stroke="var(--surface-1)" stroke-width="1"/>`;
+    });
+    [15, 30, 45, 60].forEach(l => {
+      out += `<circle cx="${cx}" cy="${cy}" r="${(l * rs).toFixed(1)}" fill="none" stroke="var(--surface-1)" stroke-width="1.5" stroke-dasharray="2 3" pointer-events="none"/>`;
+      const [lx, ly] = P(l * rs, rad(112));
+      out += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="11" text-anchor="middle" fill="var(--text-primary)" class="halo" pointer-events="none">${l}°</text>`;
+    });
+    out += `<text x="${cx + R + 8}" y="${cy + 4}" font-size="11" fill="var(--text-secondary)">0°</text>`;
+    out += `<text x="${cx + R + 8}" y="${cy + 17}" font-size="11" fill="var(--text-secondary)">to B</text>`;
+    out += `<text x="${cx - R - 8}" y="${cy + 4}" font-size="11" text-anchor="end" fill="var(--text-secondary)">180°</text>`;
+    out += `<text x="${cx - R - 8}" y="${cy + 17}" font-size="11" text-anchor="end" fill="var(--text-secondary)">to A</text>`;
+    out += `<text x="${cx}" y="${cy - R - 10}" font-size="11" text-anchor="middle" fill="var(--text-secondary)">90° (+Y)</text>`;
+    out += `<text x="${cx}" y="${cy + R + 20}" font-size="11" text-anchor="middle" fill="var(--text-secondary)">270°</text>`;
+    // current pose
+    const [mx, my] = P(S.lean * rs, rad(S.dir));
+    out += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="none" stroke="var(--surface-1)" stroke-width="5" pointer-events="none"/>`;
+    out += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="none" stroke="var(--text-primary)" stroke-width="2" pointer-events="none"/>`;
+    document.getElementById("map").innerHTML = out;
+
+    // legend
+    let lg;
+    if (rule === "B") {
+      lg = `<span>Levels seen (rule B):</span>`;
+      [0, 1, 2].forEach(n => { lg += `<span><span class="sw" style="background:var(--ramp-${[0, 2, 4][n]})"></span>${n}${n === 2 ? " = tracking available" : ""}</span>`; });
+    } else {
+      lg = `<span>Tags fully visible in both cameras:</span>`;
+      for (let n = 0; n <= 4; n++) lg += `<span><span class="sw" style="background:var(--ramp-${n})"></span>${n}</span>`;
+    }
+    lg += `<span>○ current pose</span>`;
+    document.getElementById("maplegend").innerHTML = lg;
+
+    // table view: every 30 deg of direction, every 6 deg of lean
+    const find = (lean, dir) => mapCells.find(c => c.lean === lean && (lean === 0 || c.dir === dir));
+    let t = `<table><thead><tr><th>Lean \\ direction</th>`;
+    for (let d = 0; d < 360; d += 30) t += `<th>${d}°</th>`;
+    t += `</tr></thead><tbody>`;
+    for (let l = 0; l <= MAP_LEAN_MAX; l += 6) {
+      t += `<tr><th>${l}°</th>`;
+      for (let d = 0; d < 360; d += 30) { const c = find(l, d); t += `<td>${c ? cellValue(c) : ""}</td>`; }
+      t += `</tr>`;
+    }
+    t += `</tbody></table><p class="sub">${rule === "B" ? "Rule B: levels seen, each by at least one camera (2 = tracking available)." : "Rule A: number of the four tags fully visible in both cameras."}</p>`;
+    document.getElementById("maptable").innerHTML = t;
+  }
+
+  // ---------- derived readouts ----------
+  function renderDerived() {
+    const t = S.tag, wU = 2 * (S.aU + t / 2 + S.mU), wL = 2 * (S.aL + t / 2 + S.mL);
+    const aUp = S.mode === "plate" ? wU * S.dU : 2 * (t + 2 * S.mU) * S.dU;
+    const aLo = S.mode === "plate" ? wL * S.dL : 2 * (t + 2 * S.mL) * S.dL;
+    const over = (S.aL - t / 2) - (S.aU + t / 2 + S.mU);
+    document.getElementById("d-geom").textContent = (S.mode === "plate"
+      ? `Upper plate ${f0(wU)} × ${f0(S.dU)} mm; lower plate ${f0(wL)} × ${f0(S.dL)} mm. `
+      : `Upper paddles ${f0(t + 2 * S.mU)} × ${f0(S.dU)} mm, outer edges ${f0(wU)} mm apart; lower paddles ${f0(t + 2 * S.mL)} × ${f0(S.dL)} mm, outer edges ${f0(wL)} mm apart. `) +
+      `Upper level larger in area (spec §4): ${aUp > aLo ? "yes" : "no"}. ` +
+      (S.turnL === 0 ? `Lower tags ${over >= 0 ? "stick out past" : "sit under"} the upper level by ${f0(Math.abs(over))} mm along the pair, seen straight down.` : "");
+    const dUp = S.camH - S.L0 - S.sp, dLo = S.camH - S.L0;
+    document.getElementById("d-rig").textContent =
+      `Pen upright: camera to upper level ${f0(dUp)} mm, to lower level ${f0(dLo)} mm; ${(dUp / K).toFixed(3)} and ${(dLo / K).toFixed(3)} mm per pixel. ` +
+      `One camera's image covers ${f0(2 * HALF_W * dLo / K)} × ${f0(2 * HALF_H * dLo / K)} mm at the lower level.`;
+  }
+
+  // ---------- main render ----------
+  function render() {
+    frame = 0;
+    CONTROLS.forEach(c => { document.getElementById("val-" + c.k).textContent = S[c.k] + c.unit; });
+    const pen = buildPen(S), cams = cameras(S);
+    const vis = {};
+    pen.tags.forEach(tag => { vis[tag.name] = {}; cams.forEach(c => { vis[tag.name][c.name] = tagVis(pen, tag, c, N_FULL); }); });
+    renderSide(pen, cams);
+    cams.forEach(c => renderCam(pen, c, vis));
+    renderTable(pen, cams, vis);
+    renderDerived();
+    if (mapDirty) { mapCells = computeMap(); mapDirty = false; }
+    renderMap();
+  }
+  function schedule(key) {
+    if (key !== "lean" && key !== "dir") mapDirty = true;
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  // ---------- controls ----------
+  CONTROLS.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "control";
+    div.innerHTML = `<label for="in-${c.k}">${c.label}: <span class="val" id="val-${c.k}"></span></label><input type="range" id="in-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}">`;
+    document.getElementById("g-" + c.g).appendChild(div);
+    const inp = div.querySelector("input");
+    inp.value = S[c.k];
+    inp.addEventListener("input", () => { S[c.k] = Number(inp.value); schedule(c.k); });
+  });
+  const modeSel = document.getElementById("in-mode");
+  modeSel.value = S.mode;
+  modeSel.addEventListener("change", () => { S.mode = modeSel.value; schedule("mode"); });
+  const ruleSel = document.getElementById("in-rule");
+  ruleSel.addEventListener("change", () => { rule = ruleSel.value; schedule("lean"); });
+  const sideSel = document.getElementById("in-side");
+  sideSel.addEventListener("change", () => { sideMode = sideSel.value; schedule("lean"); });
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+    S = Object.assign({}, PRESETS[b.dataset.preset]);
+    CONTROLS.forEach(c => { document.getElementById("in-" + c.k).value = S[c.k]; });
+    modeSel.value = S.mode;
+    schedule("preset");
+  }));
+
+  // map hover and click
+  const mapSvg = document.getElementById("map"), tip = document.getElementById("tooltip");
+  mapSvg.addEventListener("pointermove", e => {
+    const i = e.target.getAttribute && e.target.getAttribute("data-i");
+    if (i === null || i === undefined) { tip.hidden = true; return; }
+    const c = mapCells[Number(i)];
+    tip.textContent = cellText(c);
+    const box = mapSvg.parentElement.getBoundingClientRect();
+    tip.style.left = Math.min(box.width - 250, e.clientX - box.left + 12) + "px";
+    tip.style.top = (e.clientY - box.top + 12) + "px";
+    tip.hidden = false;
+  });
+  mapSvg.addEventListener("pointerleave", () => { tip.hidden = true; });
+  mapSvg.addEventListener("click", e => {
+    const i = e.target.getAttribute && e.target.getAttribute("data-i");
+    if (i === null || i === undefined) return;
+    const c = mapCells[Number(i)];
+    S.lean = c.lean; S.dir = c.dir;
+    document.getElementById("in-lean").value = S.lean;
+    document.getElementById("in-dir").value = S.dir;
+    schedule("lean");
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
