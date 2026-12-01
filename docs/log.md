@@ -19,6 +19,7 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 | `git mv` of a folder fails with "Permission denied" when another program holds it open | Close the program, or move the files one at a time | 2026-11-30 |
 | The GitHub CLI (`gh`) is not installed on the laptop, so Claude cannot open or edit pull requests | Open the pull request from the link `git push` prints; Claude gives the description in chat | 2026-11-30 |
 | `git pull --ff-only` on `main` failed with "Cannot fast-forward to multiple branches" (cause not found; upstream settings normal) | `git fetch origin`, then `git merge --ff-only origin/main` | 2026-11-30 |
+| Edge `--dump-dom` read through `& msedge` in PowerShell gave no page text; `Get-Content` without `-Encoding UTF8` turns `°` into `Â°` | Write the dump to a file with `Start-Process -RedirectStandardOutput` and read it with `Get-Content -Raw -Encoding UTF8` | 2026-12-01 |
 
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
@@ -67,3 +68,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: done
 - Why / lesson: deleting a merged branch loses no commits, but the user wants each milestone's branch kept to look back at
 - Next: merge the pull request for `docs/keep-milestone-branches`; then start M2
+
+## 2026-12-01: demo pen design and occlusion model [M2, experiment]
+- Goal: settle the pen for the final demo (roadmap M2, hardware "test pen")
+- Did: read "Physical Design Specification v0.1" (PoC draft, kept outside the repo). Wrote a first-order geometry model in `experiments/demo-pen-geometry/`: two Python scripts and an interactive page with lines of sight, both camera views and a lean map. The user chose rule B, set the aperture as fixed, and let Claude assume the open sizes and the meaning of "60–70 cm". Recorded D-27 to D-29 and HAZ-005, and updated project context and roadmap. Branch `docs/demo-pen-design`
+- Result (model only, Assumptions, nothing measured): the spec layout as drawn (example sizes) hides both lower tags from both cameras when upright; rule B can track in 0 of 36 lean directions up to 9°, and in all 36 only from 21° to 48°. The assumed pen (D-27) tracks in all 36 from 0° to 48°, and in 26–34 of 36 at 51–60°, where the upper level leaves the short side of the image. Worst blur at fixed F1.6: 3.9–5.9 px for 0–50 mm of pen travel with the upper level at 650 mm; 8.8–15.2 px if 60–70 cm were the range the pen moves through
+- Outcome: done; the design is recorded with assumed sizes, the pen is not built
+- Why / lesson: from about 65 cm above, lines of sight drift only 0–17 mm between levels 80 mm apart, so a larger upper plate lined up over the lower tags hides them; leaning slides the upper level sideways by spacing × sin(lean). A shaft end assumed 30 mm above the upper plate clipped upper tags at 6–24° lean in the model; values the spec leaves open became sliders that start at the plain case. Edge `--dump-dom` captured with `& msedge` in PowerShell returned no page text (cause not confirmed); writing it to a file with `Start-Process -RedirectStandardOutput` and reading with `Get-Content -Encoding UTF8` worked (without `-Encoding UTF8`, `°` reads as `Â°`)
+- Next: merge `docs/demo-pen-design`; decide who builds the pen; start the M2 build

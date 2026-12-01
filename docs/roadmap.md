@@ -81,7 +81,7 @@ Deliverable: a C++ program that grabs from the Basler cameras and shows them liv
 - [ ] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost
 
 ### Hardware
-- [ ] Test pen as in RN-005 (draft): needs the lean range and whether a 3D printer is available (open questions)
+- [ ] Demo pen as in D-27 (spec v0.1 concept with assumed sizes; geometry model in `experiments/demo-pen-geometry/`): needs who builds it and whether a 3D printer is available (open questions)
 - [ ] Spike parts from the RN-004 list: ordering in progress (user, 2026-11-24)
 
 ### Carried over from M1 (optional)
@@ -165,17 +165,17 @@ Deliverable: live 3D tip position from one camera, with jitter measured on the p
 
 ### Build
 - [ ] Single-camera calibration, stored with camera serial, lens and date
-- [ ] Live marker detection and pose (PnP) on the test pen
+- [ ] Live marker detection and pose (PnP) on the demo pen; one camera must see both tag levels
 - [ ] Pivot calibration of the tip offset
 - [ ] Live tip position with unit, frame and clock stated; visible state when the pen is lost
 
 ### Experiments
 - [ ] Marker detection limits: blur, glare, tilt, marker size in pixels
-- [ ] Pose ambiguity on the tag head (HAZ-004)
+- [ ] Pose ambiguity on the demo pen (HAZ-004)
 - [ ] Jitter with the pen held still; spread while pivoting in one divot (RN-002 level L0)
 
 ### Hardware
-- [ ] Test pen built (M2)
+- [ ] Demo pen built and measured (M2, D-27)
 - [ ] A divot for pivot calibration
 
 ### Learn 11. Camera geometry
@@ -199,7 +199,7 @@ Deliverable: live 3D tip position from one camera, with jitter measured on the p
 - [ ] Marker dictionaries and size
 - [ ] Marker detection parameters and corner refinement
 - [ ] Detection failures: blur, glare, tilt, small size in pixels
-- [ ] Several markers on one rigid body (the RN-005 tag head)
+- [ ] Several markers on one rigid body (the two-level demo pen, D-27)
 
 ### Learn 14. Pose from one camera
 - [ ] 3D-to-2D correspondences
@@ -278,7 +278,7 @@ Deliverable: tip position from both cameras, compared with the one-camera result
 Deliverable: continuous tracking with error, jitter, latency and dropout reported as numbers.
 
 ### Build
-- [ ] Rigid-body pose of the pen from triangulated points; tip from pose plus pivot-calibrated offset
+- [ ] Rigid-body pose of the pen from the tag corners in both images together, since under rule B a level may be seen by one camera only (D-29); tip from pose plus pivot-calibrated offset; each tip states which tags and cameras it used
 - [ ] Tracking over time: start, loss and recovery shown on screen
 - [ ] Latency measurement (LED, RN-002 level L2)
 
@@ -290,7 +290,7 @@ Deliverable: continuous tracking with error, jitter, latency and dropout reporte
 ### Learn 24. Rigid-body pose from 3D points
 - [ ] Marker correspondence across cameras
 - [ ] Kabsch and Procrustes
-- [ ] 6-DoF pose of the pen from triangulated points
+- [ ] 6-DoF pose of the pen from triangulated points, and from the corners in both images together when a level is seen by one camera only (D-29)
 - [ ] Tip from pose plus pivot-calibrated offset
 - [ ] Camera-to-world calibration
 
@@ -359,14 +359,13 @@ Deliverable: the final demo and a short results report.
 |---|---|---|
 | Tip accuracy and latency targets | M5, M6 pass criteria | Lead |
 | Ground truth: CNC, CMM, stages or optical trackers available? (RN-002) | M5, M6 | Hardware, V&V |
-| Test pen: lean range (0–30°, 0–45°, 0–60° or a fixture); 3D printer available? (RN-005) | M2, M3 | User |
-| May the pen carry electronics? | Pen design | Lead |
-| How far the tip moves up and down (RN-001 has the lens trade-offs) | M3, M4 | User, after the camera test |
+| Demo pen (D-27): who builds it, and is a 3D printer available? | M2, M3 | User |
+| May a later pen carry electronics? The demo pen has none (D-27) | Product | Lead |
+| How far the tip moves up and down: 0–50 mm assumed (D-28) | M3, M4 | User, on the rig |
 | Camera timestamps on Windows (RN-001 relied on Linux behaviour) | M4 | Check by experiment |
 | Is the Arducam comparison (RN-004) still wanted, now that the demo uses two Baslers? Does "no light added at the camera" drop its 850 nm tests? RN-004 lists a Linux driver as a criterion; only the user can change that | RN-004 | User |
 | Must the Basler be the No-Mount version? | Hardware | Lead |
-| The original roadmap had "paddle" items (geometry, centre, edges, orientation). Is that the RN-005 tag head or a part of the real instrument? | Scope | User |
-| Drafts waiting for review: RN-002, RN-004, RN-005; HAZ-001 to HAZ-004 (some still mention Ubuntu) | Records | User |
+| Drafts waiting for review: RN-002, RN-004, RN-005; HAZ-001 to HAZ-005 (some still mention Ubuntu) | Records | User |
 
 ## Later: when the work moves to product
 
