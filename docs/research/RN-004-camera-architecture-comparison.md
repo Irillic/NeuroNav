@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | State | Draft |
+| For the demo | Not continued (D-37, 2026-12-01): D-18 chose the Baslers. This note stays as background for the product |
 | Date | 2026-11-24 |
 | Question | Which camera body and optical set-up suits the proof of concept better, and what must be measured to decide? |
 | Decision it supports | The camera for the proof of concept. It joins the combined decision on lens, filter and markers planned after the camera spike |
@@ -119,7 +120,7 @@ The criteria are the user's evaluation framework (dimensions A–G). The weights
 - **Infrared:** near-infrared sensitivity of both sensors at 850 nm.
 - **Arducam trigger:** whether the B0576 has one. Arducam's site blocks automated access.
 - **Targets:** accuracy and latency, awaiting the lead. Ground truth is RN-002, not started.
-- **Not measured:** nothing here has been measured. Timing counts only on Ubuntu.
+- **Not measured:** nothing here has been measured. Timing counts only when measured on the Windows laptop (D-12).
 
 ## Recommendation
 
@@ -150,7 +151,7 @@ The criteria are the user's evaluation framework (dimensions A–G). The weights
 2. Read the order number on the Basler's label. Get the 12 mm lens's datasheet or label text.
 3. Check prices and lead times in a browser, or with the distributor.
 4. Before the spike uses pylon, record it as a third-party dependency (name, version, licence, purpose). Where such records live is still an open question in STATUS.
-5. On the Ubuntu PC, extend the RN-001 spike to both cameras. Measure:
+5. On the Windows laptop (D-12), extend the RN-001 spike to both cameras. Measure:
    - sharpness with a slanted edge, and corner shading
    - jitter of compressed against uncompressed images
    - latency, using an LED switched by the Arduino

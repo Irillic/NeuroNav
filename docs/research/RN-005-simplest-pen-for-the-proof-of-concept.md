@@ -154,7 +154,7 @@ These approaches are recorded and not pursued in the proof of concept:
 1. **You:** open the explainer, `experiments/rn-005-pen-model/index.html`, in a browser, and choose the lean range or a fixture. It runs locally and needs no internet.
 2. **Ask:** whether a 3D printer is available; the lead about electronics.
 3. **Me, if you agree:** a one-page drawing of test pen A for your review before anything is made. Order the steel tips with the spike parts.
-4. **Spike on Ubuntu,** for pen A and the card. Measure:
+4. **Spike on the Windows laptop (D-12),** for pen A and the card. Measure:
    - corner noise in pixels, to replace the 0.1 px assumption
    - jitter with the pen still (RN-002 L0)
    - pivot spread

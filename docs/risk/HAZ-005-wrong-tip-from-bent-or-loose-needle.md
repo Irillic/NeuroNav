@@ -25,6 +25,7 @@ The cameras see only the tag levels. The tip is computed from their pose plus a 
 
 These are ideas, not decisions.
 
+- Decided for the demo (2026-12-01): the needle is held mechanically, not by glue alone, has a short exposed length and can be removed only with a tool; pivot calibration is repeated after any refit (D-32).
 - A stiff needle with a short exposed length.
 - At the start and end of each session, put the tip in a known divot and compare the tracked tip with the divot; record the check with the recording.
 - Repeat pivot calibration after any change to the needle or the plates.
