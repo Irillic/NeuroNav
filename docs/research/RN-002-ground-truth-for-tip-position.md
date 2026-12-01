@@ -138,7 +138,7 @@ The criteria are the four parts of ground truth above and the F2554 test types (
    - CMM measurement with stated uncertainty
 
    Order it with the spike parts, because purchasing is slow.
-3. **Spike on Ubuntu, alongside the camera spike.** Run L0 and L2 first, and L1 when the plate arrives. Measure:
+3. **Spike on the Windows laptop (D-12), alongside the camera spike.** Run L0 and L2 first, and L1 when the plate arrives. Measure:
    - jitter, in pixels and mm
    - pivot spread
    - distance and point errors

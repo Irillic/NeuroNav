@@ -7,10 +7,11 @@ Learning notes are kept locally in the vault `../Foundation/Math Foundation CV/`
 ## Final demo
 
 - **What:** the live 3D position of the tip of a marker pen, tracked by the two Basler daA3840-45uc cameras (stereo) and shown live on the Windows laptop.
+- **When and for whom:** before 10 January 2027, presented to an R&D panel (D-35).
 - **Reported as numbers:** tip error, jitter, latency and dropout, each with the recording and commit.
 - **First working demo (M3):** one camera, marker pose plus tip offset.
-- **Conditions:** camera about 600 mm from the tip, tip within a 5 × 5 cm area that also moves up and down, room light, no light added at the camera (`docs/project-context.md`).
-- **Targets:** tip accuracy and latency are not set yet (open question for the lead). Until they are, results are reported as numbers without pass or fail.
+- **Conditions:** the camera rig is set within 60–80 cm of the instrument, starting with the upper tag level about 650 mm from the cameras (D-31); tip within a 5 × 5 cm area that also moves up and down (0–50 mm assumed, D-28); room light plus a flicker-free lamp over the work area, no light at the camera (D-05, D-30) (`docs/project-context.md`).
+- **Targets:** the user proposes tip accuracy and latency targets with their justification after the first measurements, and the lead approves them before M5 (D-36). Until then, results are reported as numbers without pass or fail.
 - **Not in scope:** formal V&V, product requirements, regulatory documents.
 
 ## Progress
@@ -68,21 +69,29 @@ Learn 2 to 4 carry over to M2.
 Deliverable: a C++ program that grabs from the Basler cameras and shows them live; sequences from both cameras saved with camera timestamp and frame number and replayed through the same code; the pen's marker found in still images.
 
 ### Build
-- [ ] OpenCV: choose how to get it on the laptop without administrator rights; add it to `docs/third-party.md` before first use
+- [x] OpenCV: 5.1.0, the official pre-built package, unpacked in the user's profile without administrator rights; recorded in `docs/third-party.md` (2026-12-01)
 - [ ] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26)
 - [ ] Program 2: grab frames; print size, camera timestamp, frame number and frame rate
 - [ ] Program 3: live view (Bayer to colour conversion)
-- [ ] Recording: save frames losslessly with camera timestamp, frame number and the camera settings
+- [ ] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step
 - [ ] Replay: feed a recording through the same code as the live feed
-- [ ] Marker detection on still images
+- [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here)
+- [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
 ### Experiments
-- [ ] Both cameras at once on the laptop: at 373 MB/s each they may exceed one USB controller (Week 1 issues)
-- [ ] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost
+- [ ] Both cameras at once, as in D-40: map ports to USB controllers; both cameras at 45 fps for 5 minutes; again while saving to the USB SSD; fallbacks in D-40's order
+- [ ] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34)
+- [ ] Flicker: look for stripes at about 5 ms exposure under the room lights and the lamp (D-30)
+- [ ] Pen speed: natural movement, from smear length × mm per pixel ÷ exposure (working figure 50 mm/s until measured)
+- [ ] Tag detection and corner jitter at the fixed F1.6 aperture with 4–6 px of focus blur, at two or three exposure and gain settings (D-28, D-30)
 
 ### Hardware
-- [ ] Demo pen as in D-27 (spec v0.1 concept with assumed sizes; geometry model in `experiments/demo-pen-geometry/`): needs who builds it and whether a 3D printer is available (open questions)
-- [ ] Spike parts from the RN-004 list: ordering in progress (user, 2026-11-24)
+- [ ] Demo pen as in D-27, built by the mechanical team to the D-32 brief before M3; measured with calipers once built
+- [ ] Camera rail (D-31), pivot divot and pen clamp (D-33), built by the mechanical team before M3
+- [ ] Calibration board: ChArUco, A4, printed and glued to a flat plate by the user; squares measured with calipers (D-33)
+- [ ] Orders (D-39): board materials; Arduino Nano 33 IoT kit; a lamp if the existing one flickers
+- [ ] A cable for the cameras' 6-pin I/O connector: identify it from Basler's documentation and check the I/O ratings in a browser before ordering (D-39)
+- [ ] Check whether the two Evetar lenses have an infrared-cut filter
 
 ### Carried over from M1 (optional)
 - [ ] Camera A: white balance under the current lighting, saved over `camA_working.pfs`
@@ -164,7 +173,7 @@ Deliverable: a C++ program that grabs from the Basler cameras and shows them liv
 Deliverable: live 3D tip position from one camera, with jitter measured on the pen held still.
 
 ### Build
-- [ ] Single-camera calibration, stored with camera serial, lens and date
+- [ ] Single-camera calibration with the ChArUco board (D-33), stored with camera serial, lens and date
 - [ ] Live marker detection and pose (PnP) on the demo pen; one camera must see both tag levels
 - [ ] Pivot calibration of the tip offset
 - [ ] Live tip position with unit, frame and clock stated; visible state when the pen is lost
@@ -172,11 +181,13 @@ Deliverable: live 3D tip position from one camera, with jitter measured on the p
 ### Experiments
 - [ ] Marker detection limits: blur, glare, tilt, marker size in pixels
 - [ ] Pose ambiguity on the demo pen (HAZ-004)
-- [ ] Jitter with the pen held still; spread while pivoting in one divot (RN-002 level L0)
+- [ ] Jitter with the pen clamped still; spread while pivoting in one divot (RN-002 level L0)
+- [ ] Usable motion range on the rig (spec v0.1 §3.2, §12): lean 0°, 15°, 30° and 45° in four directions, rotation about the shaft, the hand between the levels; how often one camera sees both levels
+- [ ] Pen travel up and down on the rig (0–50 mm assumed, D-28)
 
 ### Hardware
-- [ ] Demo pen built and measured (M2, D-27)
-- [ ] A divot for pivot calibration
+- [ ] Demo pen built and measured (M2, D-27, D-32)
+- [ ] Pivot divot and pen clamp from the mechanical team (D-33)
 
 ### Learn 11. Camera geometry
 - [ ] World, camera, image and pixel coordinate systems
@@ -280,7 +291,9 @@ Deliverable: continuous tracking with error, jitter, latency and dropout reporte
 ### Build
 - [ ] Rigid-body pose of the pen from the tag corners in both images together, since under rule B a level may be seen by one camera only (D-29); tip from pose plus pivot-calibrated offset; each tip states which tags and cameras it used
 - [ ] Tracking over time: start, loss and recovery shown on screen
-- [ ] Latency measurement (LED, RN-002 level L2)
+- [ ] Accuracy and latency targets proposed by the user and approved by the lead before M5 starts (D-36)
+- [ ] Latency measurement (LED switched by the Arduino Nano 33 IoT, RN-002 level L2, D-39)
+- [ ] Ground truth for tip accuracy decided (open questions) and the accuracy test run against it
 
 ### Learn 23. Transformations
 - [ ] Homogeneous transforms; composition and inversion
@@ -316,7 +329,8 @@ Deliverable: the final demo and a short results report.
 - [ ] Occlusion, lost tracking and camera disconnect shown to the user, never hidden
 - [ ] Live view of both cameras with marker, tip and axes overlays and tracking status
 - [ ] Long run with frame rate, latency, jitter, dropped frames, CPU and memory recorded
-- [ ] Short results report: numbers, datasets, commits, limits
+- [ ] Recovery numbers (spec v0.1 §9: retry count, timeouts, re-acquisition threshold) and the display layout (§7), set by the user
+- [ ] Short results report for the R&D panel (D-35): numbers, datasets, commits, limits; HAZ-001 to HAZ-005 reviewed first; the source of the "under 2 mm" figure checked in a short research note (D-36)
 
 ### Learn 27. Application structure
 - [ ] Modern C++: RAII, smart pointers, move semantics, exceptions
@@ -357,21 +371,25 @@ Deliverable: the final demo and a short results report.
 
 | Question | Affects | Ask |
 |---|---|---|
-| Tip accuracy and latency targets | M5, M6 pass criteria | Lead |
-| Ground truth: CNC, CMM, stages or optical trackers available? (RN-002) | M5, M6 | Hardware, V&V |
-| Demo pen (D-27): who builds it, and is a 3D printer available? | M2, M3 | User |
-| May a later pen carry electronics? The demo pen has none (D-27) | Product | Lead |
+| If time runs short before the R&D panel demo, which matters more: tracking with both cameras, or measured accuracy and latency numbers? | M4–M6 | Lead, before M4 |
+| Approve the accuracy and latency targets the user proposes (D-36) | M5, M6 pass criteria | Lead, about 21 December |
+| Ground truth for tip accuracy (RN-002). Deferred to M5. No other team can help within the timeline; software checks show precision only; a printed-board distance test and a self-made divot bar measured with calipers are the low-cost options | M5, M6 | User, at M5 |
 | How far the tip moves up and down: 0–50 mm assumed (D-28) | M3, M4 | User, on the rig |
-| Camera timestamps on Windows (RN-001 relied on Linux behaviour) | M4 | Check by experiment |
-| Is the Arducam comparison (RN-004) still wanted, now that the demo uses two Baslers? Does "no light added at the camera" drop its 850 nm tests? RN-004 lists a Linux driver as a criterion; only the user can change that | RN-004 | User |
-| Must the Basler be the No-Mount version? | Hardware | Lead |
-| Drafts waiting for review: RN-002, RN-004, RN-005; HAZ-001 to HAZ-005 (some still mention Ubuntu) | Records | User |
+| Camera frame IDs and timestamps on Windows (D-34) | M2, M4 | Check by experiment |
+| USB SSD for recordings: model, capacity, connection | M2 | User |
+| Recovery numbers (spec v0.1 §9) and display layout (spec v0.1 §7) | M6 | User, at M6 |
+| Demo working surface, and whether the needle enters it (D-33) | M6 | User, at M6 |
+| May a later pen carry electronics? The demo pen has none (D-27). Deferred to the product phase | Product | Lead |
+| Must the Basler be the No-Mount version? Deferred to the product phase | Product | Lead |
+| Drafts to review: RN-004 and RN-005 during M2; RN-002 at M5; HAZ-001 to HAZ-005 before the M6 report | Records | User |
+| Spec v0.1 (kept outside the repo) is behind D-29 to D-33: §10 visibility rule, §3.1 tip point, §5 rig. Its owner updates it | Records | User |
 
 ## Later: when the work moves to product
 
 - Dense stereo (StereoBM, StereoSGBM); feature matching (ORB, SIFT, FLANN); Hough; PCA
 - Markerless detection; deep learning (CNNs, YOLO, segmentation)
 - Optical flow; EKF and UKF
+- Infrared markers and lighting, the clinical norm (RN-003, RN-004; not used in the demo, D-37)
 - Qt user interface; OpenGL 3D views
 - Unit, integration and hardware-in-the-loop testing; CI; whether CI can reach hardware (ask hardware and V&V)
 - Packaging and deployment on Windows; versioning; release documents

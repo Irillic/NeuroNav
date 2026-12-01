@@ -4,6 +4,7 @@
 |---|---|
 | State | Open |
 | Date | 2026-11-24 |
+| For the demo | Does not apply (D-37, 2026-12-01): the demo uses no infrared light; 850 nm tests are dropped. Open for the product, if it uses infrared |
 | Related | RN-004 (proposed spike), RN-003 (F10, F11) |
 
 ## Hazard

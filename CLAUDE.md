@@ -26,6 +26,7 @@ Read these when the task needs them. Do not load them all at once.
 ## How we work
 
 - Every task serves an item in `docs/roadmap.md`. Name it, and say whether the task is learning, research, an experiment or a build step.
+- Before analysing project state, run `git log -3 --oneline`; if `docs/STATUS.md` or `docs/decisions.md` changed since the session started, re-read them, because another session may have merged work (log 2026-12-01, open questions).
 - Claude writes the code in small steps and explains each piece in plain terms. The user reviews it and runs it on the hardware.
 - Before a milestone branch merges, run the `code-reviewer` agent on it.
 - When a mistake repeats, propose a rule where it gets checked (`docs/workflow.md`, "Learning from mistakes"). Add it only with the user's OK.
