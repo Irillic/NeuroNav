@@ -96,7 +96,7 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 
 ### Build
 - [x] OpenCV: 5.1.0, the official pre-built package, unpacked in the user's profile without administrator rights; recorded in `docs/third-party.md` (2026-12-01)
-- [ ] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26)
+- [x] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26): done 2026-12-02, `app/capture/`
 - [ ] Program 2: grab frames; print size, camera timestamp, frame number and frame rate
 - [ ] Program 3: live view (Bayer to colour conversion)
 - [ ] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step

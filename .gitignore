@@ -24,7 +24,9 @@ docs/learning/
 # Recordings are stored outside git. Only their manifests are tracked.
 /data/recordings/
 
-# Build output patterns are added with the first code in app/, one block per language.
+# Build output, one block per language.
+# C++ (CMake, Ninja): each module in app/ builds into its own build/ folder
+/app/*/build/
 
 # Operating system files
 .DS_Store

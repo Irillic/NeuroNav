@@ -93,3 +93,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: failed: drive D cannot take the 3-minute saving run
 - Why / lesson: Assumption: a fast write cache of about 69 GiB, then about 90 MB/s. The user's 16 GiB and 30 GiB tests stayed inside it, so a test shorter than the recording cannot show the limit (Known pitfalls)
 - Next: drive D for recordings up to about 69 GiB; the 3-minute saving run waits for the SSD from the lead, expected by 7 December, which gets the same test first (D-42, D-43)
+
+## 2026-12-02: Program 1, list the connected cameras [M2, build]
+- Goal: first code in `app/`: list the cameras pylon sees, and prove that compiler, CMake, pylon and driver work together in the project (roadmap M2, Program 1)
+- Did: `app/capture/` (CMakeLists.txt, build_info.cmake, main.cpp, README.md); `.gitignore` block for `app/*/build/`. CMake 4.3.1, Ninja, MSVC 19.52, Release, /W4. Branch `milestone/m2-capture-recording`
+- Result: build exit 0, no warnings. Camera A listed: daA3840-45uc, serial 40314045, name MEAF0027, class BaslerUsb, version 108273-05; "open in another program" while pylon Viewer ran. Free camera, both cameras and no camera (exit 1) run by the user: as expected, output not recorded
+- Outcome: worked
+- Why / lesson: CMake's minimum of 3.14 kept a default /W3 that clashed with /W4 (warning D9025); 3.15 fixes it, but only after `cmake --fresh`, because the old cache kept /W3. This VS Code session lacked PYLON_DEV_DIR, OpenCV_DIR and pylon's PATH entry although Windows has them stored, so Claude's builds passed the stored values per command
+- Next: Program 2, grab frames
