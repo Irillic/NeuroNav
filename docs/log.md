@@ -20,6 +20,7 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 | The GitHub CLI (`gh`) is not installed on the laptop, so Claude cannot open or edit pull requests | Open the pull request from the link `git push` prints; Claude gives the description in chat | 2026-11-30 |
 | `git pull --ff-only` on `main` failed with "Cannot fast-forward to multiple branches" (cause not found; upstream settings normal) | `git fetch origin`, then `git merge --ff-only origin/main` | 2026-11-30 |
 | Edge `--dump-dom` read through `& msedge` in PowerShell gave no page text; `Get-Content` without `-Encoding UTF8` turns `°` into `Â°` | Write the dump to a file with `Start-Process -RedirectStandardOutput` and read it with `Get-Content -Raw -Encoding UTF8` | 2026-12-01 |
+| Drive D (internal NVMe, same disk as C:) writes over 3 GB/s for about 69 GiB, then 76–103 MB/s; 16–30 GiB tests don't show it | Test a recording disk with the full recording size before trusting it; keep recordings on D under about 69 GiB | 2026-12-02 |
 
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
@@ -84,3 +85,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: done; hardware, orders and the lead's answers pending
 - Why / lesson: another session merged PRs #6 and #7 while this one ran, so Claude's first analysis used files from `cb55961` and re-asked the lean range, which D-27 had already settled; the user pointed out the change. "No other team within the timeline" conflicted with P1, N3 and N4 until asked; answer: the mechanical team builds the pen, rail, divot and clamp, nothing more. Basler's I/O page was read only as a summary (inputs 0–3.4 V, absolute maximum 4.2 V, not verified), so a 3.3 V board was chosen to stay safe either way
 - Next: merge this branch; send the lead's two questions and the mechanical team's brief; order the D-39 items; start M2 on `milestone/m2-<purpose>` with pass criteria
+
+## 2026-12-02: drive D sustained write test [M2, experiment]
+- Goal: check whether drive D can take the 3-minute two-camera saving run (746 MB/s for 125.1 GiB) before the two-camera test, so a disk problem is not mistaken for a USB problem (user's request; D-43)
+- Did: `experiments/recording-disk-write/drive_write_test.py` wrote 125 GiB of random data to D in 8 MiB blocks, one request at a time, Windows cache off. Laptop on mains, battery 100 %, Balanced plan; 1.1 of 15.2 GiB memory free. Branch `milestone/m2-capture-recording`
+- Result: GiB 1–69 at 3,110–3,616 MB/s; GiB 70 at 326 MB/s; GiB 71–125 at 76–103 MB/s. 125 GiB in 697.5 s, average 192 MB/s; slowest 1 GiB 76 MB/s (GiB 100); 56 GiB at or below 746 MB/s. Test file deleted, D back to 191.9 GiB free
+- Outcome: failed: drive D cannot take the 3-minute saving run
+- Why / lesson: Assumption: a fast write cache of about 69 GiB, then about 90 MB/s. The user's 16 GiB and 30 GiB tests stayed inside it, so a test shorter than the recording cannot show the limit (Known pitfalls)
+- Next: drive D for recordings up to about 69 GiB; the 3-minute saving run waits for the SSD from the lead, expected by 7 December, which gets the same test first (D-42, D-43)

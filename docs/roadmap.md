@@ -68,6 +68,32 @@ Learn 2 to 4 carry over to M2.
 
 Deliverable: a C++ program that grabs from the Basler cameras and shows them live; sequences from both cameras saved with camera timestamp and frame number and replayed through the same code; the pen's marker found in still images.
 
+### Pass criteria (D-41)
+
+Set by the user on 2026-12-02. Each result is reported against them with its recording and commit.
+
+M2 is done when:
+- the Build items are done, except "Measures defined";
+- the experiments "Both cameras at once", "Frame numbers from the camera" and "Tag detection and corner jitter" are answered;
+- the Hardware items are done: an order counts once it is placed, and the lamp is not part of M2 (it moves with the flicker experiment);
+- M2-PC-1 to M2-PC-11 are met.
+
+Not required for M2: the flicker and pen-speed experiments, and the items carried over from M1.
+
+| # | Criterion | Decided |
+|---|---|---|
+| M2-PC-1 | Capture settings | 3840 × 2160, BayerRG8, 45 fps, throughput limit Off, auto exposure, gain and white balance Off; each camera with its own `.pfs` (as M1 PC-1) |
+| M2-PC-2 | Frame rate | Average within ±1 % of the set rate, per camera, live and while saving (44.55–45.45 fps at 45 fps) |
+| M2-PC-3 | Both cameras, live only | 3 minutes at 45 fps; 0 dropped frames, 0 errors |
+| M2-PC-4 | Both cameras, saving | 3 minutes at 45 fps to the new SSD (D-42), after it passes the write test (D-43); 0 dropped frames, 0 errors (8,100 frames per camera, 125.1 GiB) |
+| M2-PC-5 | Fallbacks if frames drop | In this order: another USB controller for a camera or the SSD; a lower frame rate, not below 30 fps; faster hardware (D-43). No smaller image region; never save fewer frames than are captured |
+| M2-PC-6 | Live view | At least 30 fps displayed; capture still keeps every frame |
+| M2-PC-7 | Replay | Both modes: recorded pace and as fast as possible. Identical: every pixel and every D-34 field (camera timestamp, frame ID, arrival time) matches the saved data, all frames in order |
+| M2-PC-8 | Markers in stills | Printed AprilTag 36h11, 20 mm (D-27); at 650 mm and 730 mm (D-31, D-27); 2 exposure and gain settings; 4 stills per setting at each distance (16 per camera); both cameras, each passing on its own. Pass: every tag found with the right ID, 0 wrong IDs |
+| M2-PC-9 | Corner jitter | 450 frames (10 s at 45 fps) per measurement; standard deviation in pixels for each corner, and the largest across all corners. Numbers only, no limit |
+| M2-PC-10 | Conditions and repeats | As M1 PC-8: laptop on mains, power plan recorded, no heavy programs running; 1 run per test (2 if the first fails). Also recorded: lighting, free memory, which USB port is on which controller |
+| M2-PC-11 | Hardware measured | The built pen (tag corners, tip) and the board squares are measured with calipers; the values are recorded and used. No tolerance against the design |
+
 ### Build
 - [x] OpenCV: 5.1.0, the official pre-built package, unpacked in the user's profile without administrator rights; recorded in `docs/third-party.md` (2026-12-01)
 - [ ] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26)
@@ -79,7 +105,8 @@ Deliverable: a C++ program that grabs from the Basler cameras and shows them liv
 - [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
 ### Experiments
-- [ ] Both cameras at once, as in D-40: map ports to USB controllers; both cameras at 45 fps for 5 minutes; again while saving to the USB SSD; fallbacks in D-40's order
+- [ ] Both cameras at once, as in D-43: map ports to USB controllers; both cameras at 45 fps for 3 minutes, live only; when the SSD arrives, the 125 GiB write test on it, then 3 minutes while saving to it; fallbacks in D-43's order
+- [x] Drive D write test (2026-12-02): over 3 GB/s for about 69 GiB, then 76–103 MB/s; too slow for the 3-minute saving run (`experiments/recording-disk-write/`, D-42)
 - [ ] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34)
 - [ ] Flicker: look for stripes at about 5 ms exposure under the room lights and the lamp (D-30)
 - [ ] Pen speed: natural movement, from smear length × mm per pixel ÷ exposure (working figure 50 mm/s until measured)
@@ -376,7 +403,7 @@ Deliverable: the final demo and a short results report.
 | Ground truth for tip accuracy (RN-002). Deferred to M5. No other team can help within the timeline; software checks show precision only; a printed-board distance test and a self-made divot bar measured with calipers are the low-cost options | M5, M6 | User, at M5 |
 | How far the tip moves up and down: 0–50 mm assumed (D-28) | M3, M4 | User, on the rig |
 | Camera frame IDs and timestamps on Windows (D-34) | M2, M4 | Check by experiment |
-| USB SSD for recordings: model, capacity, connection | M2 | User |
+| SSD for recordings: on order through the lead, expected by 7 December; model, capacity and connection recorded on arrival (D-42) | M2 | User |
 | Recovery numbers (spec v0.1 §9) and display layout (spec v0.1 §7) | M6 | User, at M6 |
 | Demo working surface, and whether the needle enters it (D-33) | M6 | User, at M6 |
 | May a later pen carry electronics? The demo pen has none (D-27). Deferred to the product phase | Product | Lead |
