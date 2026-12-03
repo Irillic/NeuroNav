@@ -43,3 +43,4 @@ add_dependencies(capture build_info)
 target_include_directories(capture PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(capture PRIVATE pylon::pylon)
 target_compile_options(capture PRIVATE /W4)
+target_compile_definitions(capture PRIVATE NOMINMAX)  # stops windows.h (via pylon) defining min/max macros

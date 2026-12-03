@@ -35,4 +35,4 @@ Each language gets its own section here the first time a module uses it (D-21).
 
 Added with the user's OK when a coding mistake happened, or could easily happen again (`docs/workflow.md`, "Learning from mistakes"). Each rule names the log entry it came from.
 
-None yet.
+1. **Catch pylon errors while pylon is running.** Catch `Pylon::GenericException` inside the scope of `PylonAutoInitTerm`, never outside it. An error object from a pylon library must not outlive `PylonTerminate`. (Log 2026-12-03, Program 2: a caught "no device" error crashed `capture.exe` on exit with 0xC0000005.)

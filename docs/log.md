@@ -21,6 +21,7 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 | `git pull --ff-only` on `main` failed with "Cannot fast-forward to multiple branches" (cause not found; upstream settings normal) | `git fetch origin`, then `git merge --ff-only origin/main` | 2026-11-30 |
 | Edge `--dump-dom` read through `& msedge` in PowerShell gave no page text; `Get-Content` without `-Encoding UTF8` turns `°` into `Â°` | Write the dump to a file with `Start-Process -RedirectStandardOutput` and read it with `Get-Content -Raw -Encoding UTF8` | 2026-12-01 |
 | Drive D (internal NVMe, same disk as C:) writes over 3 GB/s for about 69 GiB, then 76–103 MB/s; 16–30 GiB tests don't show it | Test a recording disk with the full recording size before trusting it; keep recordings on D under about 69 GiB | 2026-12-02 |
+| pylon's Camera Link interface (part of the full suite IT installed) takes about 65 s on its first device search; any program that searches all interfaces waits that long | Search the USB interface only (device class `BaslerUsb`) | 2026-12-03 |
 
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop
@@ -101,3 +102,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: worked
 - Why / lesson: CMake's minimum of 3.14 kept a default /W3 that clashed with /W4 (warning D9025); 3.15 fixes it, but only after `cmake --fresh`, because the old cache kept /W3. This VS Code session lacked PYLON_DEV_DIR, OpenCV_DIR and pylon's PATH entry although Windows has them stored, so Claude's builds passed the stored values per command
 - Next: Program 2, grab frames
+
+## 2026-12-03: Program 2, grab frames from one camera [M2, build]
+- Goal: grab frames from one camera and report size, frame number (block ID), camera timestamp, frame rate and lost frames (roadmap M2, Program 2; D-34)
+- Did: `app/capture/main.cpp`: `--serial`, `--settings` (.pfs loaded with validation), `--frames`; per frame, block ID, camera timestamp and laptop steady-clock arrival kept in a list sized before grabbing; report after grabbing, with pylon's stream counters. Branch `milestone/m2-capture-recording`
+- Result: camera A, `camA_working.pfs`, 450 frames, run by the user: settings 3840 × 2160 BayerRG8, exposure 20,148 µs, gain 0 dB, frame-rate limit off, resulting 44.9883 fps, throughput limit off, autos off, 10 buffers. 450 of 450 received, 0 failed; block IDs 0–449, 0 missing; 44.987 fps camera clock, 44.994 fps laptop clock; every frame interval 22.229 ms; clock ratio 1.000150, so camera ticks are ns (camera A); pylon counters 0. With pylon Viewer holding the camera: "Device is exclusively opened by another client", no crash. 8,100 frames: as expected (user; output not shared). Listing 0.07 s; wrong serial exits with 2 in 0.20 s. Power: mains, Balanced, checked at 12:57 after the runs
+- Outcome: worked
+- Why / lesson: three faults fixed before the camera runs. (1) windows.h (via pylon) min/max macros broke std::min and numeric_limits::max: NOMINMAX. (2) The camera list took 65 s: pylon's first Camera Link search took 64.6 s (USB 0.007 s, GigE 0.25 s; timed per interface in a scratchpad program); search USB only (Known pitfalls). (3) A pylon error caught after PylonTerminate crashed the program on exit (0xC0000005); errors are now caught while pylon is running (coding guide, rule 1)
+- Next: decide on the chunk experiment; D-43 live-only test with both cameras; Program 3
