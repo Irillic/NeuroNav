@@ -105,9 +105,9 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 - [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
 ### Experiments
-- [ ] Both cameras at once, as in D-43: map ports to USB controllers; both cameras at 45 fps for 3 minutes, live only; when the SSD arrives, the 125 GiB write test on it, then 3 minutes while saving to it; fallbacks in D-43's order
+- [ ] Both cameras at once, as in D-43: map ports to USB controllers; both cameras at 45 fps for 3 minutes, live only; when the SSD arrives, the 125 GiB write test on it, then 3 minutes while saving to it; fallbacks in D-43's order. Ports mapped and live part done 2026-12-03: 0 of 8,200 frames lost per camera over 182 s together, one controller (log); saving part waits for the SSD
 - [x] Drive D write test (2026-12-02): over 3 GB/s for about 69 GiB, then 76–103 MB/s; too slow for the 3-minute saving run (`experiments/recording-disk-write/`, D-42)
-- [ ] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34)
+- [x] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34): answered 2026-12-03, chunks not needed; the block ID and frame timestamp suffice (D-44)
 - [ ] Flicker: look for stripes at about 5 ms exposure under the room lights and the lamp (D-30)
 - [ ] Pen speed: natural movement, from smear length × mm per pixel ÷ exposure (working figure 50 mm/s until measured)
 - [ ] Tag detection and corner jitter at the fixed F1.6 aperture with 4–6 px of focus blur, at two or three exposure and gain settings (D-28, D-30)

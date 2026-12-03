@@ -45,7 +45,7 @@ Loading the settings file changes the camera's current settings until it is powe
 - With a grab, the output continues with the settings in effect after loading the file. Nothing is printed while grabbing. Then the results: grab results, frames received and failed grabs (with the first error); image size; block IDs (first, last, missing, out of order, invalid); frame rate on the laptop clock and on the camera clock; shortest and longest frame interval on the camera clock; the clock ratio; pylon's lost-frame counters; and the first and last three grab results.
 - Per-frame values, with unit and clock (D-34):
   - block ID: the frame sequence number the camera sends with each frame (USB block ID); no unit
-  - camera timestamp: start of exposure, in camera ticks, camera clock. 1 tick = 1 ns: confirmed for camera A on 2026-12-03 (clock ratio 1.000150 over 450 frames); camera B not yet checked
+  - camera timestamp: start of exposure, in camera ticks, camera clock. 1 tick = 1 ns: confirmed for camera A (clock ratio 1.000028) and camera B (1.000021) on 2026-12-03 over 8,200 frames
   - arrival time: when this program received the frame, in ns, laptop steady clock (`std::chrono::steady_clock`)
 - Exit codes: 0 done (with a grab: every frame received); 1 no camera found; 2 error, including a wrong argument (with the usage text); 3 the grab finished, but frames were lost or failed.
 - Only Basler USB cameras are listed and opened. Searching all of pylon's interfaces would wait about 65 s for its Camera Link search on this laptop (`docs/log.md`, Known pitfalls); both cameras are USB.
