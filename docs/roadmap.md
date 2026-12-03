@@ -98,7 +98,7 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 - [x] OpenCV: 5.1.0, the official pre-built package, unpacked in the user's profile without administrator rights; recorded in `docs/third-party.md` (2026-12-01)
 - [x] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26): done 2026-12-02, `app/capture/`
 - [x] Program 2: grab frames; print size, camera timestamp, frame number and frame rate: done 2026-12-03, `app/capture/`
-- [ ] Program 3: live view (Bayer to colour conversion)
+- [x] Program 3: live view (Bayer to colour conversion): done 2026-12-03, `app/capture/`; display on its own thread (D-46); M2-PC-6 met with both cameras (log)
 - [ ] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step
 - [ ] Replay: feed a recording through the same code as the live feed
 - [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here)
