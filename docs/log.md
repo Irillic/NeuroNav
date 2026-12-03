@@ -118,3 +118,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: worked; M2-PC-1, M2-PC-2 and M2-PC-3 met by run 2, with one deviation from M2-PC-10: Chrome and other programs were open, where M2-PC-10 asks for no heavy programs
 - Why / lesson: two programs started by hand were 58.7 s apart; the laptop timestamps showed it. Start both from one command, and run slightly longer than the required overlap. A program built before a commit prints the old commit, so rebuild after committing. Camera B's ticks are ns too (D-44 holds). One controller carries both cameras' 746 MB/s with 0 drops, so the first D-43 fallback is not needed for live grabbing
 - Next: the saving run when the SSD arrives (D-42, D-43); Program 3
+
+## 2026-12-03: Program 3, live view [M2, build]
+- Goal: show the frames live, converted from Bayer to colour, while capture keeps every frame (roadmap M2, Program 3; M2-PC-6)
+- Did: `--view` in `app/capture/`: each shown frame is wrapped without copying, converted with OpenCV `COLOR_BayerRGGB2BGR`, shrunk to 960 × 540 and shown. First on the grab thread; after run 1, on its own thread with a one-place slot (D-46). Camera A, `camA_working.pfs`, 450 frames, run by the user; binary `e525032-dirty`
+- Result: colours right (red and blue pushpins shown red and blue; user screenshot). Grab-thread version, run 1, window moved: 449 of 450, 1 failed grab (0xE2000212, payload discarded, bandwidth insufficient), one show call 949.7 ms, camera-clock gap 778 ms. Run 2, window not touched: 450 of 450, all 450 shown, average 10.0 ms per shown frame, longest 31.9 ms. Thread version, window dragged on purpose: 450 of 450, 0 missing, counters 0, exit 0; 289 shown at 28.9 fps, with a 3.2 s pause during the drag
+- Outcome: worked; the two-camera run for M2-PC-6 is next
+- Why / lesson: moving a window blocks the thread that owns it; with the window on the grab thread, pylon's 10 buffers (about 0.2 s) filled and the camera discarded a frame. The window now has its own thread (D-46; coding guide rule 2). The first shown-rate formula read 0.2 % high; it is now (shown − 1) ÷ the shown span. pylon's total buffer count can be one above the frames fetched, because a frame completes while the window thread stops
+- Next: commit, rebuild, two-camera run with --view

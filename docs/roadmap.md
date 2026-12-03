@@ -352,7 +352,7 @@ Deliverable: continuous tracking with error, jitter, latency and dropout reporte
 Deliverable: the final demo and a short results report.
 
 ### Build
-- [ ] Capture, processing and display on separate threads with a bounded queue
+- [ ] Capture, processing and display on separate threads with a bounded queue (display thread since M2, D-46)
 - [ ] Occlusion, lost tracking and camera disconnect shown to the user, never hidden
 - [ ] Live view of both cameras with marker, tip and axes overlays and tracking status
 - [ ] Long run with frame rate, latency, jitter, dropped frames, CPU and memory recorded

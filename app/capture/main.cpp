@@ -1,8 +1,10 @@
-// capture: roadmap M2, Programs 1 and 2.
+// capture: roadmap M2, Programs 1 to 3.
 // Program 1: lists the Basler cameras that pylon can see, without opening them.
 // Program 2: with --serial, --settings and --frames, opens one camera, loads its
 // settings file, grabs that many frames and reports frame numbers, timestamps,
 // frame rate and lost frames. Nothing is printed while grabbing.
+// Program 3: with --view as well, shows the frames in a 960 x 540 window while
+// still recording every frame; Esc in the window stops early.
 // Exit codes: 0 done (with a grab: every frame received), 1 no camera found,
 // 2 error, 3 grab finished but frames were lost or failed.
 
@@ -10,19 +12,29 @@
 #include <pylon/BaslerUniversalInstantCamera.h>
 #include <pylon/FeaturePersistence.h>
 
+#include <opencv2/core.hpp>
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
+
 #include <algorithm>
+#include <atomic>
 #include <charconv>
 #include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
+#include <stop_token>
 #include <string>
 #include <system_error>
+#include <thread>
+#include <utility>
 #include <vector>
 
 #include "build_info.h"
@@ -41,11 +53,17 @@ constexpr unsigned int kRetrieveTimeoutMs = 1000;
 // pylon marks a block ID it could not read with this value (GrabResultData.h).
 constexpr std::uint64_t kInvalidBlockId = std::numeric_limits<std::uint64_t>::max();
 
+// Live window size: a quarter of 3840 x 2160 each way, so two windows fit side by side.
+constexpr int kViewWidth = 960;
+constexpr int kViewHeight = 540;
+constexpr int kEscKey = 27;
+
 constexpr const char* kUsage =
     "usage:\n"
     "  capture                    list the cameras\n"
-    "  capture --serial <serial> --settings <file.pfs> --frames <n>\n"
-    "                             list the cameras, then grab n frames from one camera\n";
+    "  capture --serial <serial> --settings <file.pfs> --frames <n> [--view]\n"
+    "                             list the cameras, then grab n frames from one camera;\n"
+    "                             --view also shows them live (Esc stops early)\n";
 
 // A wrong or missing command-line argument.
 struct UsageError : std::runtime_error {
@@ -57,6 +75,7 @@ struct GrabRequest {
     std::string serial;
     std::string settingsFile;
     std::size_t frames = 0;
+    bool view = false;
 };
 
 std::size_t ParseFrameCount(const std::string& text)
@@ -77,20 +96,25 @@ std::optional<GrabRequest> ParseArguments(int argc, char* argv[])
         return std::nullopt;
     }
     GrabRequest request;
-    for (int i = 1; i < argc; i += 2) {
+    for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
+        if (name == "--view") {
+            request.view = true;
+            continue;
+        }
+        if (name != "--serial" && name != "--settings" && name != "--frames") {
+            throw UsageError("unknown argument " + name);
+        }
         if (i + 1 >= argc) {
             throw UsageError("missing value after " + name);
         }
-        const std::string value = argv[i + 1];
+        const std::string value = argv[++i];
         if (name == "--serial") {
             request.serial = value;
         } else if (name == "--settings") {
             request.settingsFile = value;
-        } else if (name == "--frames") {
-            request.frames = ParseFrameCount(value);
         } else {
-            throw UsageError("unknown argument " + name);
+            request.frames = ParseFrameCount(value);
         }
     }
     if (request.serial.empty() || request.settingsFile.empty() || request.frames == 0) {
@@ -174,6 +198,20 @@ struct FrameRecord {
     std::int64_t t_ns_host_steady = 0;  // arrival in this program, laptop steady clock, ns
 };
 
+// What the window thread measured, laptop steady clock.
+struct ViewStats {
+    std::size_t shownFrames = 0;
+    std::int64_t showTotal_ns = 0;       // convert + shrink + show, summed
+    std::int64_t showLongest_ns = 0;     // the slowest single shown frame
+    std::int64_t longestShowGap_ns = 0;  // longest time between two shown frames
+    std::int64_t showSpan_ns = 0;        // first shown frame to last shown frame
+};
+
+std::int64_t Nanoseconds(std::chrono::steady_clock::duration d)
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(d).count();
+}
+
 // What the grab loop saw, plus pylon's lost-frame counters for the camera's USB stream.
 struct GrabSummary {
     std::size_t failedGrabs = 0;
@@ -187,6 +225,121 @@ struct GrabSummary {
     std::int64_t resynchronizations = 0;
     std::int64_t outOfMemory = 0;
     std::int64_t totalBuffers = 0;
+    bool viewRequested = false;
+    bool stoppedEarly = false;
+    ViewStats view;
+};
+
+// Owns the live window: opens it, and closes it however the grab ends.
+struct ViewWindow {
+    explicit ViewWindow(const std::string& title) : name(title) { cv::namedWindow(name, cv::WINDOW_AUTOSIZE); }
+    ~ViewWindow() { cv::destroyWindow(name); }
+    ViewWindow(const ViewWindow&) = delete;
+    ViewWindow& operator=(const ViewWindow&) = delete;
+    const std::string name;
+};
+
+// The live window on its own thread (D-46). The grab loop offers each new frame
+// through a one-place slot and never waits for the window, so moving or resizing
+// the window cannot hold up capture (log 2026-12-03). Ownership: the slot is
+// shared and guarded by the mutex; the window, its images and the statistics
+// belong to the window thread until Finish() has joined it.
+class LiveView {
+public:
+    explicit LiveView(std::string title)
+        : title_(std::move(title)), thread_([this](std::stop_token stop) { RunWindow(stop); })
+    {
+    }
+
+    // Grab thread: hands over the newest frame. A frame the window has not taken
+    // yet is replaced, and its buffer goes back to pylon.
+    void Offer(const Pylon::CBaslerUniversalGrabResultPtr& frame)
+    {
+        {
+            std::lock_guard lock(mutex_);
+            slot_ = frame;
+        }
+        frameReady_.notify_one();
+    }
+
+    bool EscPressed() const { return escPressed_.load(); }
+    bool Failed() const { return failed_.load(); }
+
+    // Grab thread: stops the window thread, waits for it, and returns what it
+    // measured. Re-throws an error the window thread hit.
+    ViewStats Finish()
+    {
+        thread_.request_stop();
+        thread_.join();
+        slot_.Release();
+        if (error_) {
+            std::rethrow_exception(error_);
+        }
+        return stats_;
+    }
+
+private:
+    void RunWindow(std::stop_token stop)
+    {
+        try {
+            const ViewWindow window(title_);
+            cv::Mat bgrFull;  // 3840 x 2160 colour, allocated on the first frame
+            cv::Mat bgrView;  // 960 x 540 colour, what the window shows
+            std::chrono::steady_clock::time_point firstShowStart{};
+            std::chrono::steady_clock::time_point lastShowStart{};
+            for (;;) {
+                Pylon::CBaslerUniversalGrabResultPtr frame;
+                {
+                    std::unique_lock lock(mutex_);
+                    if (!frameReady_.wait(lock, stop, [this] { return slot_.IsValid(); })) {
+                        break;  // stop requested and no frame waiting
+                    }
+                    frame = slot_;
+                    slot_.Release();
+                }
+                const auto showStart = std::chrono::steady_clock::now();
+                // Wraps pylon's buffer without copying: valid only while `frame` holds it.
+                const cv::Mat bayer(static_cast<int>(frame->GetHeight()), static_cast<int>(frame->GetWidth()),
+                                    CV_8UC1, frame->GetBuffer());
+                cv::cvtColor(bayer, bgrFull, cv::COLOR_BayerRGGB2BGR);
+                frame.Release();  // the pixels are in bgrFull now: hand the buffer back to pylon
+                cv::resize(bgrFull, bgrView, cv::Size(kViewWidth, kViewHeight), 0.0, 0.0, cv::INTER_AREA);
+                cv::imshow(window.name, bgrView);
+                const int key = cv::waitKey(1);
+                const auto showEnd = std::chrono::steady_clock::now();
+
+                const std::int64_t show_ns = Nanoseconds(showEnd - showStart);
+                stats_.showTotal_ns += show_ns;
+                stats_.showLongest_ns = std::max(stats_.showLongest_ns, show_ns);
+                if (stats_.shownFrames == 0) {
+                    firstShowStart = showStart;
+                } else {
+                    stats_.longestShowGap_ns =
+                        std::max(stats_.longestShowGap_ns, Nanoseconds(showStart - lastShowStart));
+                }
+                lastShowStart = showStart;
+                ++stats_.shownFrames;
+                stats_.showSpan_ns = Nanoseconds(lastShowStart - firstShowStart);
+                if (key == kEscKey) {
+                    escPressed_.store(true);
+                }
+            }
+        }
+        catch (...) {
+            error_ = std::current_exception();
+            failed_.store(true);
+        }
+    }
+
+    const std::string title_;
+    std::mutex mutex_;
+    std::condition_variable_any frameReady_;
+    Pylon::CBaslerUniversalGrabResultPtr slot_;  // guarded by mutex_
+    std::atomic<bool> escPressed_{false};
+    std::atomic<bool> failed_{false};
+    std::exception_ptr error_;  // written by the window thread, read after join
+    ViewStats stats_;           // written by the window thread, read after join
+    std::jthread thread_;       // last: starts after everything above exists, stops first
 };
 
 void PrintRecord(std::size_t index, const FrameRecord& record)
@@ -247,6 +400,9 @@ int Report(const std::vector<FrameRecord>& records, const GrabSummary& summary)
     std::cout << std::fixed << std::setprecision(3)
               << "\nResults: " << records.size() << " grab results, " << received
               << " frames received, " << summary.failedGrabs << " failed grabs\n";
+    if (summary.stoppedEarly) {
+        std::cout << "  stopped early with Esc\n";
+    }
     if (summary.failedGrabs > 0) {
         std::cout << "  first failure: code 0x" << std::hex << summary.firstFailureCode << std::dec
                   << ", " << summary.firstFailureText << '\n';
@@ -265,6 +421,24 @@ int Report(const std::vector<FrameRecord>& records, const GrabSummary& summary)
             const double hostSpan_ns =
                 static_cast<double>(last.t_ns_host_steady - first->t_ns_host_steady);
             std::cout << "  frame rate, laptop clock: " << frameGaps / (hostSpan_ns * 1e-9) << " fps\n";
+            if (summary.viewRequested) {
+                const ViewStats& shown = summary.view;
+                std::cout << "  live view: " << shown.shownFrames << " frames shown";
+                if (shown.shownFrames >= 2) {
+                    std::cout << ", " << static_cast<double>(shown.shownFrames - 1)
+                                             / (static_cast<double>(shown.showSpan_ns) * 1e-9)
+                              << " fps (laptop clock)";
+                }
+                if (shown.shownFrames > 0) {
+                    std::cout << "; convert, shrink and show: average "
+                              << static_cast<double>(shown.showTotal_ns)
+                                     / static_cast<double>(shown.shownFrames) * 1e-6
+                              << " ms, longest " << static_cast<double>(shown.showLongest_ns) * 1e-6
+                              << " ms; longest gap between shown frames "
+                              << static_cast<double>(shown.longestShowGap_ns) * 1e-6 << " ms";
+                }
+                std::cout << '\n';
+            }
             if (zeroTimestamps > 0 || nonIncreasingTimestamps > 0) {
                 std::cout << "  camera timestamps: " << zeroTimestamps << " zero, "
                           << nonIncreasingTimestamps << " not increasing; camera-clock figures not computed\n";
@@ -323,9 +497,21 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
     std::cout << "Settings loaded and validated from " << request.settingsFile << '\n';
     PrintSettings(camera);
 
+    if (request.view && camera.PixelFormat.ToString() != "BayerRG8") {
+        throw std::runtime_error("--view converts BayerRG8 frames only, but the camera is set to "
+                                 + std::string(camera.PixelFormat.ToString().c_str()));
+    }
+
     std::vector<FrameRecord> records;
     records.reserve(request.frames);  // sized before grabbing: no memory is allocated per frame
     GrabSummary summary;
+    summary.viewRequested = request.view;
+
+    // Program 3: the live window, on its own thread (D-46).
+    std::optional<LiveView> view;
+    if (request.view) {
+        view.emplace("camera " + request.serial);
+    }
 
     std::cout << "Grabbing " << request.frames << " frames; nothing is printed until the end.\n"
               << std::flush;
@@ -353,8 +539,24 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
             }
         }
         records.push_back(record);
+
+        if (view) {
+            if (record.succeeded) {
+                view->Offer(result);
+            }
+            if (view->EscPressed()) {
+                summary.stoppedEarly = true;
+                break;
+            }
+            if (view->Failed()) {
+                break;  // Finish() below re-throws the window thread's error
+            }
+        }
     }
     result.Release();  // hand the last buffer back before stopping
+    if (view) {
+        summary.view = view->Finish();  // window thread stopped, every frame handed back
+    }
 
     // pylon's counters, read while the stream is still open.
     auto& stream = camera.GetStreamGrabberParams();
@@ -375,7 +577,8 @@ int Run(const std::optional<GrabRequest>& request)
 {
     try {
         std::cout << "capture | commit " << kGitCommit
-                  << " | pylon " << Pylon::GetPylonVersionString() << '\n';
+                  << " | pylon " << Pylon::GetPylonVersionString()
+                  << " | OpenCV " << CV_VERSION << '\n';
 
         Pylon::CTlFactory& factory = Pylon::CTlFactory::GetInstance();
         if (ListCameras(factory) == 0) {

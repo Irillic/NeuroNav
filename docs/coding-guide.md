@@ -25,7 +25,7 @@ Rules for code in `app/`. Code in `experiments/` may be rougher, but the error a
 - Catch `Pylon::GenericException` at module boundaries and report `GetDescription()`. Do not catch it deep inside and continue.
 - Do not keep a pointer to a grab buffer after its grab result is released. A `cv::Mat` that wraps the buffer without copying is valid only while the grab result lives; copy explicitly when the image must outlive it.
 - Widen integer pixel values before arithmetic, then clamp; never let 8-bit values wrap around.
-- Threads (from M6): each piece of data has one owner; hand frames over through a bounded queue; protect shared state with a mutex; never synchronise with `sleep`.
+- Threads (from M2, D-46): each piece of data has one owner; hand frames over through a bounded queue; protect shared state with a mutex; never synchronise with `sleep`.
 
 ## Other languages
 
@@ -36,3 +36,4 @@ Each language gets its own section here the first time a module uses it (D-21).
 Added with the user's OK when a coding mistake happened, or could easily happen again (`docs/workflow.md`, "Learning from mistakes"). Each rule names the log entry it came from.
 
 1. **Catch pylon errors while pylon is running.** Catch `Pylon::GenericException` inside the scope of `PylonAutoInitTerm`, never outside it. An error object from a pylon library must not outlive `PylonTerminate`. (Log 2026-12-03, Program 2: a caught "no device" error crashed `capture.exe` on exit with 0xC0000005.)
+2. **Never show a window on the grab thread.** Moving or resizing a window blocks the thread that owns it, and frames are lost once pylon's buffers fill (about 0.2 s with 10 buffers). (Log 2026-12-03, Program 3: a moved window froze the grab loop for 0.95 s and the camera discarded a frame.)

@@ -28,6 +28,19 @@ if(NOT DEFINED pylon_DIR)
 endif()
 find_package(pylon 12 REQUIRED)   # the C++ SDK is 12.x; the suite's number (26.x) would not match
 
+# OpenCV: Bayer-to-colour conversion and the live window (docs/third-party.md).
+# Found through OpenCV_DIR, which was set for the user when OpenCV was unpacked.
+if(NOT DEFINED OpenCV_DIR)
+  if("$ENV{OpenCV_DIR}" STREQUAL "")
+    message(FATAL_ERROR
+      "OpenCV_DIR is not set in this terminal, so OpenCV cannot be found. "
+      "Check with: echo $env:OpenCV_DIR. If it is empty, sign out of Windows and back in "
+      "(app/capture/README.md).")
+  endif()
+  file(TO_CMAKE_PATH "$ENV{OpenCV_DIR}" OpenCV_DIR)
+endif()
+find_package(OpenCV REQUIRED COMPONENTS core imgproc highgui)
+
 # Writes the git commit into build_info.h at every build, so results can cite it
 # (docs/coding-guide.md, rule 8).
 add_custom_target(build_info
@@ -41,6 +54,6 @@ add_custom_target(build_info
 add_executable(capture main.cpp)
 add_dependencies(capture build_info)
 target_include_directories(capture PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-target_link_libraries(capture PRIVATE pylon::pylon)
+target_link_libraries(capture PRIVATE pylon::pylon ${OpenCV_LIBS})
 target_compile_options(capture PRIVATE /W4)
 target_compile_definitions(capture PRIVATE NOMINMAX)  # stops windows.h (via pylon) defining min/max macros
