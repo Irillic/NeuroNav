@@ -99,13 +99,13 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 - [x] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26): done 2026-12-02, `app/capture/`
 - [x] Program 2: grab frames; print size, camera timestamp, frame number and frame rate: done 2026-12-03, `app/capture/`
 - [x] Program 3: live view (Bayer to colour conversion): done 2026-12-03, `app/capture/`; display on its own thread (D-46); M2-PC-6 met with both cameras (log)
-- [ ] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step
+- [x] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step: done 2026-12-04, `app/capture/`; raw file per camera (D-48); both cameras 80 s on drive D, 0 lost (log)
 - [ ] Replay: feed a recording through the same code as the live feed
 - [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here)
 - [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
 ### Experiments
-- [ ] Both cameras at once, as in D-43: map ports to USB controllers; both cameras at 45 fps for 3 minutes, live only; when the SSD arrives, the 125 GiB write test on it, then 3 minutes while saving to it; fallbacks in D-43's order. Ports mapped and live part done 2026-12-03: 0 of 8,200 frames lost per camera over 182 s together, one controller (log); saving part waits for the SSD
+- [ ] Both cameras at once, as in D-43: map ports to USB controllers; both cameras at 45 fps for 3 minutes, live only; when the SSD arrives, the 125 GiB write test on it, then 3 minutes while saving to it; fallbacks in D-43's order. Ports mapped and live part done 2026-12-03: 0 of 8,200 frames lost per camera over 182 s together, one controller (log); saving rehearsal on drive D done 2026-12-04: 3,600 of 3,600 frames saved per camera over 80 s together (log); saving part waits for the SSD
 - [x] Drive D write test (2026-12-02): over 3 GB/s for about 69 GiB, then 76–103 MB/s; too slow for the 3-minute saving run (`experiments/recording-disk-write/`, D-42)
 - [x] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34): answered 2026-12-03, chunks not needed; the block ID and frame timestamp suffice (D-44)
 - [ ] Flicker: look for stripes at about 5 ms exposure under the room lights and the lamp (D-30)

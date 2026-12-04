@@ -142,3 +142,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: worked; pixel identity is checked at Replay (M2-PC-7)
 - Why / lesson: one 8.3 MB unbuffered write takes about 3.6 ms on drive D, a sixth of the 22.2 ms frame interval, so one slot sufficed; the 45 slots cover disk pauses
 - Next: step 2, both cameras, 3,600 frames each (80 s, 55.6 GiB) to drive D
+
+## 2026-12-04: Recording, step 2: both cameras to drive D [M2, experiment]
+- Goal: rehearse the two-camera saving run (M2-PC-4) on drive D, inside its fast first 69 GiB (D-42), before the SSD arrives; not M2-PC-4 itself
+- Did: `capture.exe --record` (commit `0d1f8ad`), one process per camera with its own `.pfs`, 3,600 frames each, both started from one PowerShell, no live view, into `D:\recordings\2026-12-04_both_3600` (55.6 GiB); both cameras on one USB controller as in D-43. Checked with the throw-away Python script (every frame header) and sampled pixel values
+- Result: each camera 3,600 of 3,600 received and saved, block IDs 0–3599, 0 missing, 0 failed grabs, pylon counters 0, exit 0; 44.988 fps laptop clock, 44.987 fps camera clock; each `.raw` 29,874,589,696 bytes = 4,096 + 3,600 × 8,298,496, header frame count 3,600, every frame header in order and as in the report; highest slot use 1 of 45 on both; write time per frame A average 3.702 ms, longest 10.979 ms; B 2.866 ms, 13.877 ms; clock ratio A 1.000028, B 1.000023; overlap 79.825 s. Saved `.pfs` identical line for line to `camA_working.pfs` and `camB_working.pfs`. Pixel means A 86–87 (158–159 in step 1: camera A's lens had been rotated and the camera is not at its working distance, because the work station has moved temporarily; to be reverted (user)), B 113. Conditions: room (office) lights, no lamp; Chrome closed (user), 10 Chrome processes running when checked after the run; laptop not restarted (up since 23 Nov); checked after the run: mains, battery 100 %, Balanced, available memory 2.23 GiB
+- Outcome: worked; both cameras recorded at full rate for 80 s with no frame lost or unsaved. M2-PC-4 still needs the 3-minute run on the SSD
+- Why / lesson: the longest write (13.9 ms) stayed under one frame interval (22.2 ms), so the writer never fell more than one frame behind
+- Next: Replay
