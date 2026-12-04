@@ -265,6 +265,21 @@ void PrintSettings(std::ostream& out, Pylon::CBaslerUniversalInstantCamera& came
         << "  grab buffers " << camera.MaxNumBuffer.GetValue() << '\n';
 }
 
+// The camera's own temperature reading, for the run's conditions: degrees Celsius
+// at the location DeviceTemperatureSelector names (log 2026-12-04, camera B stops).
+std::string TemperatureText(Pylon::CBaslerUniversalInstantCamera& camera)
+{
+    if (!camera.DeviceTemperature.IsReadable()) {
+        return "not reported by this camera";
+    }
+    std::ostringstream text;
+    text << std::fixed << std::setprecision(1) << camera.DeviceTemperature.GetValue() << " deg C";
+    if (camera.DeviceTemperatureSelector.IsReadable()) {
+        text << " (" << camera.DeviceTemperatureSelector.ToString() << ')';
+    }
+    return text.str();
+}
+
 std::int64_t Nanoseconds(std::chrono::steady_clock::duration d)
 {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(d).count();
@@ -305,6 +320,8 @@ struct ReplayStats {
 // camera's USB stream) or the replay loop, the window and the recorder.
 struct RunSummary {
     std::string grabError;  // a pylon error that stopped the grab, with camera and grab-result number
+    std::string temperatureStart;  // camera's reading after loading the settings (camera runs only)
+    std::string temperatureEnd;    // camera's reading after the grab stopped
     std::size_t failedGrabs = 0;
     std::uint32_t firstFailureCode = 0;
     std::string firstFailureText;
@@ -620,7 +637,9 @@ int Report(std::ostream& out, const std::vector<FrameRecord>& records, const Run
             << ", failed buffers " << summary.failedBuffers
             << ", resynchronizations " << summary.resynchronizations
             << ", out of memory " << summary.outOfMemory
-            << ", total buffers " << summary.totalBuffers << '\n';
+            << ", total buffers " << summary.totalBuffers << '\n'
+            << "  camera temperature: at the start " << summary.temperatureStart << ", at the end "
+            << summary.temperatureEnd << '\n';
     }
     if (summary.recordRequested) {
         const recording::RecordStats& saved = summary.record;
@@ -795,6 +814,7 @@ int GrabAndReport(Pylon::CTlFactory& factory, const Request& request)
     RunSummary summary;
     summary.viewRequested = request.view;
     summary.recordRequested = !request.recordFolder.empty();
+    summary.temperatureStart = TemperatureText(camera);
     FrameUsers users;
     users.records.reserve(request.frames);  // sized before grabbing: no memory is allocated per frame
 
@@ -862,6 +882,13 @@ int GrabAndReport(Pylon::CTlFactory& factory, const Request& request)
     summary.outOfMemory = stream.Statistic_Out_Of_Memory_Error_Count.GetValue();
     summary.totalBuffers = stream.Statistic_Total_Buffer_Count.GetValue();
     camera.StopGrabbing();
+    try {
+        summary.temperatureEnd = TemperatureText(camera);
+    }
+    catch (const Pylon::GenericException& e) {
+        // After a stop by an error the camera may not answer; say so in the report rather than lose it.
+        summary.temperatureEnd = std::string("could not be read: ") + e.GetDescription();
+    }
     if (users.recorder) {
         // After the stop, so writing the last slots does not add to pylon's buffer count.
         summary.record = users.recorder->Finish();
