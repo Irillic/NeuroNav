@@ -12,7 +12,7 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 | pylon Viewer recording skips frames by default ("Record a frame every 40 ms") and saves TIFF as 25 MB RGB | Record "every 1 Frame(s)" and save as Raw (8.3 MB Bayer), which keeps up at 45 fps | 2026-11-30 |
 | A camera settings file was a copy of the other camera's file | Check that each `.pfs` comes from the camera named in it (serial, save time, balance ratios) | 2026-11-30 |
 | A printed target's black read 88–102 of 255 | Print at best quality; avoid glare from room lights; shade the lens from stray light | 2026-11-30 |
-| Low free memory (Chrome, VS Code) risks dropped frames during acquisition tests | Close large programs first; record available memory with each test | 2026-11-30 |
+| Low free memory (Chrome, VS Code) risks dropped frames during acquisition tests | Close large programs first; record available memory with each test | 2026-11-30, 2026-12-03 |
 | `find_package(pylon)` does not find pylon on Windows, despite Basler's guide | Set `pylon_DIR` = `$ENV{PYLON_DEV_DIR}/CMake/pylon`. Its package version is 12.x, not the suite's 26.x | 2026-11-26 |
 | Programs opened before an install do not see new environment variables (`PYLON_DEV_DIR`, `PATH`) | Restart VS Code completely after an install | 2026-11-26 |
 | The laptop account has no administrator rights | Ask IT for every admin install in one request | 2026-11-26 |
@@ -134,3 +134,11 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: worked; M2-PC-6 met on both cameras; M2-PC-3 met again with the display running; Program 3 done. One deviation from M2-PC-10, as in D-45: Chrome was open, where M2-PC-10 asks for no heavy programs; accepted by the user (D-47)
 - Why / lesson: one conversion and show takes about a third of the 22.2 ms frame interval, so the window thread keeps up with every frame. Camera A's own listing showed it "open in another program": both processes probably checked it at the same moment, and pylon's check opens the device (Assumption; `DeviceFactory.h:45`), so the access line is a snapshot. Available memory was low after the run
 - Next: Recording; restart the laptop before the saving run (Recommendation)
+
+## 2026-12-04: Recording, step 1: one camera to drive D [M2, build]
+- Goal: save every frame losslessly with the D-34 fields, the camera settings and the lighting (roadmap M2, Recording; format A, own 45 slots with one copy each, chosen by the user 2026-12-04)
+- Did: `--record` and `--lighting` in `app/capture/` (`recording.h`, `recording.cpp`): one `.raw` per camera with a 4 KiB file header and a 4 KiB header per frame, written unbuffered and write-through by a writer thread; `<serial>.pfs` saved from the camera; `<serial>.txt` with notes and report. Camera A, `camA_working.pfs`, 450 frames to `D:\recordings\2026-12-04_camA_450`; binary `7c6282c-dirty` (the source in this commit), run by the user. Checked with a throw-away Python script that reads every frame header (not kept)
+- Result: 450 of 450 received and saved, block IDs 0–449, 0 missing, pylon counters 0, exit 0; 44.988 fps laptop clock; `.raw` 3,734,327,296 bytes = 4,096 + 450 × 8,298,496; header frame count 450; every frame header read back: indices 0–449, block IDs and timestamps as in the report, all increasing; frames 0 and 449 pixel values min 40–43, max 229, mean 158–159. Highest slot use 1 of 45; write time per frame average 3.550 ms, longest 9.267 ms. Saved `.pfs` identical line for line to `camA_working.pfs` (no serial number in it; the file name and `.txt` give it). Conditions: room (office) lights, no lamp; laptop not restarted (up since 23 Nov); checked after the run: Chrome running, mains, battery 100 %, Balanced, available memory 1.15 GiB
+- Outcome: worked; pixel identity is checked at Replay (M2-PC-7)
+- Why / lesson: one 8.3 MB unbuffered write takes about 3.6 ms on drive D, a sixth of the 22.2 ms frame interval, so one slot sufficed; the 45 slots cover disk pauses
+- Next: step 2, both cameras, 3,600 frames each (80 s, 55.6 GiB) to drive D

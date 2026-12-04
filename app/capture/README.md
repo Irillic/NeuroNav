@@ -1,6 +1,6 @@
 # capture
 
-Roadmap M2, Programs 1 to 3: list the Basler cameras, grab frames, live view.
+Roadmap M2, Programs 1 to 3 and Recording: list the Basler cameras, grab frames, live view, save every frame.
 
 ## Language and tools
 
@@ -45,9 +45,18 @@ app\capture\build\capture.exe --serial 40314045 --settings experiments\basler-py
 $LASTEXITCODE
 ```
 
+Record every frame into a new folder, noting the lighting (D-30); `--view` may be added:
+
+```
+app\capture\build\capture.exe --serial 40314045 --settings experiments\basler-pylon-live\configs\camA_working.pfs --frames 450 --record D:\recordings\2026-12-04_camA_450 --lighting "room (office) lights, no lamp"
+$LASTEXITCODE
+```
+
+Recordings stay outside the repository. Drive D takes recordings up to about 69 GiB; longer ones go to the SSD (D-42). One frame is 8.3 MB, so 1,000 frames from one camera are 7.7 GiB.
+
 ## Interface
 
-- Arguments: none, to list the cameras only; or all three of `--serial` (the camera's serial number), `--settings` (a pylon Viewer `.pfs` file saved from that camera) and `--frames` (how many grab results, at least 2), plus `--view` (optional) to show the frames live.
+- Arguments: none, to list the cameras only; or all three of `--serial` (the camera's serial number), `--settings` (a pylon Viewer `.pfs` file saved from that camera) and `--frames` (how many grab results, at least 2), plus `--view` (optional) to show the frames live, and `--record <folder>` with `--lighting "<text>"` (optional, always together) to save every frame.
 - With `--view`, the window runs on its own thread (D-46). The grab loop hands each new frame to it through a one-place slot and never waits for it, so the window always shows the newest frame and can be moved or resized during a run without affecting capture; every frame is still recorded. Each shown frame is converted from BayerRG8 to colour at full size (OpenCV `COLOR_BayerRGGB2BGR`), shrunk to 960 × 540 and shown. `--view` needs the camera set to BayerRG8.
 - Output is text on the console. The first line gives the program, the git commit it was built from (`-dirty` if `app/` had uncommitted changes), the pylon version and the OpenCV version. Then, for each camera, a line with its index and model, followed by one line each for: serial, the name stored in the camera, interface class, device version, and whether another program such as pylon Viewer has it open.
 - With a grab, the output continues with the settings in effect after loading the file. Nothing is printed while grabbing. Then the results: grab results, frames received and failed grabs (with the first error); image size; block IDs (first, last, missing, out of order, invalid); frame rate on the laptop clock and on the camera clock; with `--view`, frames shown, the shown frame rate ((shown − 1) ÷ time from the first to the last shown frame), the time to convert, shrink and show a frame (average and longest) and the longest gap between shown frames, all on the laptop clock; shortest and longest frame interval on the camera clock; the clock ratio; pylon's lost-frame counters; and the first and last three grab results. "Stopped early with Esc" is printed if Esc ended the grab.
@@ -55,12 +64,46 @@ $LASTEXITCODE
   - block ID: the frame sequence number the camera sends with each frame (USB block ID); no unit
   - camera timestamp: start of exposure, in camera ticks, camera clock. 1 tick = 1 ns: confirmed for camera A (clock ratio 1.000028) and camera B (1.000021) on 2026-12-03 over 8,200 frames
   - arrival time: when this program received the frame, in ns, laptop steady clock (`std::chrono::steady_clock`)
-- Exit codes: 0 done (with a grab: every frame received); 1 no camera found; 2 error, including a wrong argument (with the usage text); 3 the grab finished, but frames were lost or failed.
+- With `--record`, the recorder runs on its own thread: the grab loop copies each received frame into one of 45 slots (1 s at 45 fps, 373 MB) and goes on; the writer thread writes the slots to the `.raw` file in order, unbuffered and write-through, as in the drive D test. The grab loop waits only if all 45 slots are full; then any loss shows as missing block IDs and in pylon's counters. Failed grabs have no image and are not saved; they are counted in the report. The report adds frames written, file size, the highest number of slots in use and the write time per frame (laptop clock).
+- Exit codes: 0 done (with a grab: every frame received, and saved if recording); 1 no camera found; 2 error, including a wrong argument (with the usage text); 3 the grab finished, but frames were lost, failed or (when recording) not all saved.
 - Only Basler USB cameras are listed and opened. Searching all of pylon's interfaces would wait about 65 s for its Camera Link search on this laptop (`docs/log.md`, Known pitfalls); both cameras are USB.
-- Listing does not open a camera. A grab opens the named camera and loads its settings. No frame data leaves the program yet.
+- Listing does not open a camera. A grab opens the named camera and loads its settings. Frame data leaves the program only with `--record`.
+
+## Recording files
+
+A recording of one camera is three files in the `--record` folder, named after the camera's serial number. Both cameras given the same folder make one two-camera recording. The program stops with an error if any of the three already exists, or if the disk has less free space than the whole planned recording.
+
+- `<serial>.raw`: the frames (format version 1, below)
+- `<serial>.pfs`: the camera's settings as they were during the recording, saved from the camera after loading the `--settings` file; pylon Viewer can load it
+- `<serial>.txt`: version line, folder, camera, settings file given, lighting, start time (UTC wall clock and laptop steady clock), then the settings and the full report, the same text as the console
+
+`<serial>.raw` layout, little-endian. Every block is a multiple of 4,096 bytes. At 3840 × 2160 BayerRG8 a frame record is 8,298,496 bytes, and a file of N frames is exactly 4,096 + N × 8,298,496 bytes.
+
+| Offset (bytes) | Size | Field | Unit, clock |
+|---|---|---|---|
+| **File header**, 4,096 bytes from offset 0; unused bytes are zero | | | |
+| 0 | 8 | marker `TRKRAW` and two zero bytes | |
+| 8 | 4 | format version: 1 | |
+| 12 | 4 | width | px |
+| 16 | 4 | height | px |
+| 20 | 4 | frame header size: 4,096 | bytes |
+| 24 | 8 | pixel data per frame, exactly as the camera sent it (8,294,400) | bytes |
+| 32 | 8 | record size: frame header + pixel data, rounded up to 4,096 (8,298,496) | bytes |
+| 40 | 8 | frame count; written when the recording ends, so 0 means it did not end normally | frames |
+| 48 | 32 | pixel format, for example `BayerRG8`, zero-padded | |
+| 80 | 32 | camera serial number, zero-padded | |
+| **Frame record** k (k = 0, 1, …), from offset 4,096 + k × record size | | | |
+| +0 | 8 | frame index: k | |
+| +8 | 8 | block ID: the frame sequence number from the camera (USB block ID) | |
+| +16 | 8 | camera timestamp: start of exposure | camera ticks (1 tick = 1 ns), that camera's clock |
+| +24 | 8 (signed) | arrival time in `capture` | ns, laptop steady clock |
+| +4,096 | pixel data size | pixel data, row by row from the top left, one byte per pixel for BayerRG8 | |
+
+Only frames that arrived are saved, in the order they arrived; a lost frame shows as a gap in the block IDs.
 
 ## Files
 
 - `CMakeLists.txt`: the build description
 - `build_info.cmake`: writes the git commit into `build/build_info.h` at every build
 - `main.cpp`: the program
+- `recording.h`, `recording.cpp`: the recording format and the writer thread

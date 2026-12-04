@@ -5,8 +5,11 @@
 // frame rate and lost frames. Nothing is printed while grabbing.
 // Program 3: with --view as well, shows the frames in a 960 x 540 window while
 // still recording every frame; Esc in the window stops early.
-// Exit codes: 0 done (with a grab: every frame received), 1 no camera found,
-// 2 error, 3 grab finished but frames were lost or failed.
+// Recording: with --record and --lighting as well, saves every received frame
+// with its D-34 fields in <folder>/<serial>.raw, the camera's settings in
+// <serial>.pfs and the notes and report in <serial>.txt (recording.h).
+// Exit codes: 0 done (with a grab: every frame received, and saved if recording),
+// 1 no camera found, 2 error, 3 grab finished but frames were lost, failed or not saved.
 
 #include <pylon/PylonIncludes.h>
 #include <pylon/BaslerUniversalInstantCamera.h>
@@ -24,11 +27,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <filesystem>
+#include <format>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <mutex>
 #include <optional>
+#include <ostream>
 #include <stdexcept>
 #include <stop_token>
 #include <string>
@@ -38,6 +45,7 @@
 #include <vector>
 
 #include "build_info.h"
+#include "recording.h"
 
 namespace {
 
@@ -62,8 +70,10 @@ constexpr const char* kUsage =
     "usage:\n"
     "  capture                    list the cameras\n"
     "  capture --serial <serial> --settings <file.pfs> --frames <n> [--view]\n"
+    "          [--record <folder> --lighting \"<text>\"]\n"
     "                             list the cameras, then grab n frames from one camera;\n"
-    "                             --view also shows them live (Esc stops early)\n";
+    "                             --view also shows them live (Esc stops early);\n"
+    "                             --record saves every frame in <folder>, noting the lighting\n";
 
 // A wrong or missing command-line argument.
 struct UsageError : std::runtime_error {
@@ -76,6 +86,8 @@ struct GrabRequest {
     std::string settingsFile;
     std::size_t frames = 0;
     bool view = false;
+    std::filesystem::path recordFolder;  // empty: no recording
+    std::string lighting;                // required with recordFolder (D-30)
 };
 
 std::size_t ParseFrameCount(const std::string& text)
@@ -102,7 +114,8 @@ std::optional<GrabRequest> ParseArguments(int argc, char* argv[])
             request.view = true;
             continue;
         }
-        if (name != "--serial" && name != "--settings" && name != "--frames") {
+        if (name != "--serial" && name != "--settings" && name != "--frames" && name != "--record"
+            && name != "--lighting") {
             throw UsageError("unknown argument " + name);
         }
         if (i + 1 >= argc) {
@@ -113,12 +126,19 @@ std::optional<GrabRequest> ParseArguments(int argc, char* argv[])
             request.serial = value;
         } else if (name == "--settings") {
             request.settingsFile = value;
-        } else {
+        } else if (name == "--frames") {
             request.frames = ParseFrameCount(value);
+        } else if (name == "--record") {
+            request.recordFolder = value;
+        } else {
+            request.lighting = value;
         }
     }
     if (request.serial.empty() || request.settingsFile.empty() || request.frames == 0) {
         throw UsageError("--serial, --settings and --frames are all needed to grab");
+    }
+    if (request.recordFolder.empty() != request.lighting.empty()) {
+        throw UsageError("--record and --lighting go together: every recording notes its lighting (D-30)");
     }
     return request;
 }
@@ -163,40 +183,40 @@ std::size_t ListCameras(Pylon::CTlFactory& factory)
     return cameras.size();
 }
 
-// Prints the camera settings in effect, so every run records its conditions.
-void PrintSettings(Pylon::CBaslerUniversalInstantCamera& camera)
+// Program, commit, pylon and OpenCV versions: the first line of the console and of a recording's notes.
+std::string VersionLine()
 {
-    std::cout << "Settings in effect:\n"
-              << "  size " << camera.Width.GetValue() << " x " << camera.Height.GetValue()
-              << ", pixel format " << camera.PixelFormat.ToString() << '\n'
-              << "  exposure " << camera.ExposureTime.GetValue() << " us, gain "
-              << camera.Gain.GetValue() << " dB\n"
-              << "  frame-rate limit " << (camera.AcquisitionFrameRateEnable.GetValue() ? "on" : "off")
-              << " (value " << camera.AcquisitionFrameRate.GetValue() << " fps)\n"
-              << "  resulting frame rate ";
-    // Both names apply to dart USB cameras in pylon's headers; print the one this camera has.
-    if (camera.ResultingFrameRate.IsReadable()) {
-        std::cout << camera.ResultingFrameRate.GetValue() << " fps (ResultingFrameRate)\n";
-    } else if (camera.BslResultingAcquisitionFrameRate.IsReadable()) {
-        std::cout << camera.BslResultingAcquisitionFrameRate.GetValue()
-                  << " fps (BslResultingAcquisitionFrameRate)\n";
-    } else {
-        std::cout << "not reported by this camera\n";
-    }
-    std::cout << "  throughput limit " << camera.DeviceLinkThroughputLimitMode.ToString() << '\n'
-              << "  auto exposure " << camera.ExposureAuto.ToString()
-              << ", auto gain " << camera.GainAuto.ToString()
-              << ", auto white balance " << camera.BalanceWhiteAuto.ToString() << '\n'
-              << "  grab buffers " << camera.MaxNumBuffer.GetValue() << '\n';
+    return std::string("capture | commit ") + kGitCommit + " | pylon " + Pylon::GetPylonVersionString()
+           + " | OpenCV " + CV_VERSION;
 }
 
-// One entry per grab result, kept in memory while grabbing (clock convention D-34).
-struct FrameRecord {
-    bool succeeded = false;
-    std::uint64_t block_id = 0;         // frame sequence number from the camera (USB block ID)
-    std::uint64_t t_ticks_camera = 0;   // exposure start, camera clock, camera ticks
-    std::int64_t t_ns_host_steady = 0;  // arrival in this program, laptop steady clock, ns
-};
+// Prints the camera settings in effect, so every run records its conditions.
+void PrintSettings(std::ostream& out, Pylon::CBaslerUniversalInstantCamera& camera)
+{
+    out << "Settings in effect:\n"
+        << "  size " << camera.Width.GetValue() << " x " << camera.Height.GetValue()
+        << ", pixel format " << camera.PixelFormat.ToString() << '\n'
+        << "  exposure " << camera.ExposureTime.GetValue() << " us, gain "
+        << camera.Gain.GetValue() << " dB\n"
+        << "  frame-rate limit " << (camera.AcquisitionFrameRateEnable.GetValue() ? "on" : "off")
+        << " (value " << camera.AcquisitionFrameRate.GetValue() << " fps)\n"
+        << "  resulting frame rate ";
+    // Both names apply to dart USB cameras in pylon's headers; print the one this camera has.
+    if (camera.ResultingFrameRate.IsReadable()) {
+        out << camera.ResultingFrameRate.GetValue() << " fps (ResultingFrameRate)\n";
+    } else if (camera.BslResultingAcquisitionFrameRate.IsReadable()) {
+        out << camera.BslResultingAcquisitionFrameRate.GetValue() << " fps (BslResultingAcquisitionFrameRate)\n";
+    } else {
+        out << "not reported by this camera\n";
+    }
+    out << "  throughput limit " << camera.DeviceLinkThroughputLimitMode.ToString() << '\n'
+        << "  auto exposure " << camera.ExposureAuto.ToString()
+        << ", auto gain " << camera.GainAuto.ToString()
+        << ", auto white balance " << camera.BalanceWhiteAuto.ToString() << '\n'
+        << "  grab buffers " << camera.MaxNumBuffer.GetValue() << '\n';
+}
+
+using recording::FrameRecord;
 
 // What the window thread measured, laptop steady clock.
 struct ViewStats {
@@ -228,6 +248,9 @@ struct GrabSummary {
     bool viewRequested = false;
     bool stoppedEarly = false;
     ViewStats view;
+    bool recordRequested = false;
+    std::filesystem::path recordFile;  // the .raw file
+    recording::RecordStats record;
 };
 
 // Owns the live window: opens it, and closes it however the grab ends.
@@ -342,17 +365,18 @@ private:
     std::jthread thread_;       // last: starts after everything above exists, stops first
 };
 
-void PrintRecord(std::size_t index, const FrameRecord& record)
+void PrintRecord(std::ostream& out, std::size_t index, const FrameRecord& record)
 {
-    std::cout << "    [" << index << "] " << (record.succeeded ? "ok    " : "failed")
-              << "  block " << record.block_id
-              << "  camera " << record.t_ticks_camera << " ticks"
-              << "  laptop " << record.t_ns_host_steady << " ns\n";
+    out << "    [" << index << "] " << (record.succeeded ? "ok    " : "failed")
+        << "  block " << record.block_id
+        << "  camera " << record.t_ticks_camera << " ticks"
+        << "  laptop " << record.t_ns_host_steady << " ns\n";
 }
 
-// Prints what the grab showed. Returns 0 if every frame arrived, 3 if any was
-// lost or failed.
-int Report(const std::vector<FrameRecord>& records, const GrabSummary& summary)
+// Prints what the grab showed, to the console or a recording's notes. Returns 0
+// if every frame arrived (and was saved, if recording), 3 if any was lost,
+// failed or not saved.
+int Report(std::ostream& out, const std::vector<FrameRecord>& records, const GrabSummary& summary)
 {
     std::size_t received = 0;
     std::size_t invalidIds = 0;
@@ -397,89 +421,134 @@ int Report(const std::vector<FrameRecord>& records, const GrabSummary& summary)
         previous = &record;
     }
 
-    std::cout << std::fixed << std::setprecision(3)
-              << "\nResults: " << records.size() << " grab results, " << received
-              << " frames received, " << summary.failedGrabs << " failed grabs\n";
+    out << std::fixed << std::setprecision(3)
+        << "\nResults: " << records.size() << " grab results, " << received
+        << " frames received, " << summary.failedGrabs << " failed grabs\n";
     if (summary.stoppedEarly) {
-        std::cout << "  stopped early with Esc\n";
+        out << "  stopped early with Esc\n";
     }
     if (summary.failedGrabs > 0) {
-        std::cout << "  first failure: code 0x" << std::hex << summary.firstFailureCode << std::dec
-                  << ", " << summary.firstFailureText << '\n';
+        out << "  first failure: code 0x" << std::hex << summary.firstFailureCode << std::dec
+            << ", " << summary.firstFailureText << '\n';
     }
     if (received == 0) {
-        std::cout << "  no frame received\n";
+        out << "  no frame received\n";
     } else {
         const FrameRecord& last = *previous;
-        std::cout << "  image " << summary.width << " x " << summary.height << ", "
-                  << summary.payloadBytes << " bytes\n"
-                  << "  block IDs: first " << first->block_id << ", last " << last.block_id
-                  << ", missing " << missingIds << ", out of order " << outOfOrderIds
-                  << ", invalid " << invalidIds << '\n';
+        out << "  image " << summary.width << " x " << summary.height << ", "
+            << summary.payloadBytes << " bytes\n"
+            << "  block IDs: first " << first->block_id << ", last " << last.block_id
+            << ", missing " << missingIds << ", out of order " << outOfOrderIds
+            << ", invalid " << invalidIds << '\n';
         if (received >= 2) {
             const double frameGaps = static_cast<double>(received - 1);
             const double hostSpan_ns =
                 static_cast<double>(last.t_ns_host_steady - first->t_ns_host_steady);
-            std::cout << "  frame rate, laptop clock: " << frameGaps / (hostSpan_ns * 1e-9) << " fps\n";
+            out << "  frame rate, laptop clock: " << frameGaps / (hostSpan_ns * 1e-9) << " fps\n";
             if (summary.viewRequested) {
                 const ViewStats& shown = summary.view;
-                std::cout << "  live view: " << shown.shownFrames << " frames shown";
+                out << "  live view: " << shown.shownFrames << " frames shown";
                 if (shown.shownFrames >= 2) {
-                    std::cout << ", " << static_cast<double>(shown.shownFrames - 1)
-                                             / (static_cast<double>(shown.showSpan_ns) * 1e-9)
-                              << " fps (laptop clock)";
+                    out << ", " << static_cast<double>(shown.shownFrames - 1)
+                                       / (static_cast<double>(shown.showSpan_ns) * 1e-9)
+                        << " fps (laptop clock)";
                 }
                 if (shown.shownFrames > 0) {
-                    std::cout << "; convert, shrink and show: average "
-                              << static_cast<double>(shown.showTotal_ns)
-                                     / static_cast<double>(shown.shownFrames) * 1e-6
-                              << " ms, longest " << static_cast<double>(shown.showLongest_ns) * 1e-6
-                              << " ms; longest gap between shown frames "
-                              << static_cast<double>(shown.longestShowGap_ns) * 1e-6 << " ms";
+                    out << "; convert, shrink and show: average "
+                        << static_cast<double>(shown.showTotal_ns) / static_cast<double>(shown.shownFrames) * 1e-6
+                        << " ms, longest " << static_cast<double>(shown.showLongest_ns) * 1e-6
+                        << " ms; longest gap between shown frames "
+                        << static_cast<double>(shown.longestShowGap_ns) * 1e-6 << " ms";
                 }
-                std::cout << '\n';
+                out << '\n';
             }
             if (zeroTimestamps > 0 || nonIncreasingTimestamps > 0) {
-                std::cout << "  camera timestamps: " << zeroTimestamps << " zero, "
-                          << nonIncreasingTimestamps << " not increasing; camera-clock figures not computed\n";
+                out << "  camera timestamps: " << zeroTimestamps << " zero, "
+                    << nonIncreasingTimestamps << " not increasing; camera-clock figures not computed\n";
             } else {
                 const double cameraSpan_ticks =
                     static_cast<double>(last.t_ticks_camera - first->t_ticks_camera);
-                std::cout << "  frame rate, camera clock: " << frameGaps / (cameraSpan_ticks * 1e-9)
-                          << " fps (if 1 tick = 1 ns)\n"
-                          << "  frame interval, camera clock: shortest "
-                          << static_cast<double>(shortestInterval) * 1e-6 << " ms, longest "
-                          << static_cast<double>(longestInterval) * 1e-6 << " ms (if 1 tick = 1 ns)\n"
-                          << std::setprecision(6)
-                          << "  clock ratio (camera ticks per laptop ns): " << cameraSpan_ticks / hostSpan_ns << '\n'
-                          << std::setprecision(3);
+                out << "  frame rate, camera clock: " << frameGaps / (cameraSpan_ticks * 1e-9)
+                    << " fps (if 1 tick = 1 ns)\n"
+                    << "  frame interval, camera clock: shortest "
+                    << static_cast<double>(shortestInterval) * 1e-6 << " ms, longest "
+                    << static_cast<double>(longestInterval) * 1e-6 << " ms (if 1 tick = 1 ns)\n"
+                    << std::setprecision(6)
+                    << "  clock ratio (camera ticks per laptop ns): " << cameraSpan_ticks / hostSpan_ns << '\n'
+                    << std::setprecision(3);
             }
         }
     }
-    std::cout << "  pylon counters: missed frames " << summary.missedFrames
-              << ", failed buffers " << summary.failedBuffers
-              << ", resynchronizations " << summary.resynchronizations
-              << ", out of memory " << summary.outOfMemory
-              << ", total buffers " << summary.totalBuffers << '\n';
+    out << "  pylon counters: missed frames " << summary.missedFrames
+        << ", failed buffers " << summary.failedBuffers
+        << ", resynchronizations " << summary.resynchronizations
+        << ", out of memory " << summary.outOfMemory
+        << ", total buffers " << summary.totalBuffers << '\n';
+    if (summary.recordRequested) {
+        const recording::RecordStats& saved = summary.record;
+        out << "  recording: " << saved.framesWritten << " frames written, " << saved.fileBytes << " bytes in "
+            << summary.recordFile.string() << "; highest slot use " << saved.highestSlotsInUse << " of "
+            << recording::kSlots;
+        if (saved.framesWritten > 0) {
+            out << "; write time per frame average "
+                << static_cast<double>(saved.writeTotal_ns) / static_cast<double>(saved.framesWritten) * 1e-6
+                << " ms, longest " << static_cast<double>(saved.writeLongest_ns) * 1e-6 << " ms (laptop clock)";
+        }
+        out << '\n';
+    }
 
     const std::size_t shown = std::min<std::size_t>(3, records.size());
-    std::cout << "  first and last grab results:\n";
+    out << "  first and last grab results:\n";
     for (std::size_t i = 0; i < shown; ++i) {
-        PrintRecord(i, records[i]);
+        PrintRecord(out, i, records[i]);
     }
     if (records.size() > 2 * shown) {
-        std::cout << "    ...\n";
+        out << "    ...\n";
     }
     for (std::size_t i = std::max(shown, records.size() - shown); i < records.size(); ++i) {
-        PrintRecord(i, records[i]);
+        PrintRecord(out, i, records[i]);
     }
 
+    const bool notSaved = summary.recordRequested && summary.record.framesWritten != received;
     const bool lost = summary.failedGrabs > 0 || missingIds > 0 || outOfOrderIds > 0 || invalidIds > 0
                       || summary.missedFrames > 0 || summary.failedBuffers > 0
-                      || summary.resynchronizations > 0 || summary.outOfMemory > 0;
-    std::cout << (lost ? "Frames were lost or failed (exit code 3)\n"
-                       : "Every frame received (exit code 0)\n");
+                      || summary.resynchronizations > 0 || summary.outOfMemory > 0 || notSaved;
+    if (summary.recordRequested) {
+        out << (lost ? "Frames were lost, failed or not saved (exit code 3)\n"
+                     : "Every frame received and saved (exit code 0)\n");
+    } else {
+        out << (lost ? "Frames were lost or failed (exit code 3)\n" : "Every frame received (exit code 0)\n");
+    }
     return lost ? kExitFramesLost : kExitOk;
+}
+
+// <serial>.txt: what a recording needs besides its frames and settings, then the
+// same settings and report as the console.
+void WriteNotes(const std::filesystem::path& notesFile, const GrabRequest& request,
+                Pylon::CBaslerUniversalInstantCamera& camera, const std::string& started,
+                const std::vector<FrameRecord>& records, const GrabSummary& summary)
+{
+    std::ofstream notes(notesFile);
+    if (!notes) {
+        throw std::runtime_error("cannot create " + notesFile.string());
+    }
+    const Pylon::CDeviceInfo& info = camera.GetDeviceInfo();
+    notes << VersionLine() << '\n'
+          << "recording folder: " << request.recordFolder.string() << '\n'
+          << "camera: " << info.GetModelName() << ", serial " << info.GetSerialNumber()
+          << ", name " << info.GetUserDefinedName() << ", device version " << info.GetDeviceVersion() << '\n'
+          << "settings file given: " << request.settingsFile << "; settings saved from the camera after loading: "
+          << request.serial << ".pfs\n"
+          << "lighting: " << request.lighting << '\n'
+          << "started: " << started << '\n'
+          << "frames: " << request.serial << ".raw, recording format version " << recording::kFormatVersion
+          << " (layout in app/capture/README.md)\n\n";
+    PrintSettings(notes, camera);
+    Report(notes, records, summary);
+    notes.close();
+    if (!notes) {
+        throw std::runtime_error("writing " + notesFile.string() + " failed");
+    }
 }
 
 // Program 2: opens one camera, loads its settings, grabs the frames, then reports.
@@ -495,7 +564,7 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
 
     Pylon::CFeaturePersistence::Load(request.settingsFile.c_str(), &camera.GetNodeMap(), true);
     std::cout << "Settings loaded and validated from " << request.settingsFile << '\n';
-    PrintSettings(camera);
+    PrintSettings(std::cout, camera);
 
     if (request.view && camera.PixelFormat.ToString() != "BayerRG8") {
         throw std::runtime_error("--view converts BayerRG8 frames only, but the camera is set to "
@@ -506,6 +575,31 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
     records.reserve(request.frames);  // sized before grabbing: no memory is allocated per frame
     GrabSummary summary;
     summary.viewRequested = request.view;
+    summary.recordRequested = !request.recordFolder.empty();
+
+    // Recording: <serial>.raw (frames), <serial>.pfs (settings as run) and
+    // <serial>.txt (notes and report) in the folder; none may exist already.
+    std::optional<recording::Recorder> recorder;
+    std::filesystem::path notesFile;
+    if (summary.recordRequested) {
+        std::filesystem::create_directories(request.recordFolder);
+        summary.recordFile = request.recordFolder / (request.serial + ".raw");
+        const std::filesystem::path settingsCopy = request.recordFolder / (request.serial + ".pfs");
+        notesFile = request.recordFolder / (request.serial + ".txt");
+        for (const std::filesystem::path& file : {summary.recordFile, settingsCopy, notesFile}) {
+            if (std::filesystem::exists(file)) {
+                throw std::runtime_error(file.string() + " already exists; record into a new folder");
+            }
+        }
+        recorder.emplace(summary.recordFile, request.serial, static_cast<std::uint32_t>(camera.Width.GetValue()),
+                         static_cast<std::uint32_t>(camera.Height.GetValue()),
+                         std::string(camera.PixelFormat.ToString().c_str()),
+                         static_cast<std::size_t>(camera.PayloadSize.GetValue()), request.frames);
+        Pylon::CFeaturePersistence::Save(settingsCopy.string().c_str(), &camera.GetNodeMap());
+        std::cout << "Recording " << request.frames << " frames (" << std::fixed << std::setprecision(1)
+                  << static_cast<double>(recorder->PlannedBytes()) / (1024.0 * 1024.0 * 1024.0) << " GiB) to "
+                  << request.recordFolder.string() << '\n';
+    }
 
     // Program 3: the live window, on its own thread (D-46).
     std::optional<LiveView> view;
@@ -515,6 +609,11 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
 
     std::cout << "Grabbing " << request.frames << " frames; nothing is printed until the end.\n"
               << std::flush;
+    // When the grab started, on both clocks, for the recording's notes.
+    const std::string started = std::format(
+        "{:%Y-%m-%dT%H:%M:%SZ} (UTC wall clock); {} ns (laptop steady clock)",
+        std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()),
+        Nanoseconds(std::chrono::steady_clock::now().time_since_epoch()));
     Pylon::CBaslerUniversalGrabResultPtr result;
     camera.StartGrabbing(Pylon::GrabStrategy_OneByOne);
     for (std::size_t i = 0; i < request.frames; ++i) {
@@ -540,6 +639,12 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
         }
         records.push_back(record);
 
+        if (recorder && record.succeeded) {
+            recorder->Save(result, record);  // waits only if all slots are full
+            if (recorder->Failed()) {
+                break;  // Finish() below re-throws the writer's error
+            }
+        }
         if (view) {
             if (record.succeeded) {
                 view->Offer(result);
@@ -566,8 +671,13 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
     summary.outOfMemory = stream.Statistic_Out_Of_Memory_Error_Count.GetValue();
     summary.totalBuffers = stream.Statistic_Total_Buffer_Count.GetValue();
     camera.StopGrabbing();
+    if (recorder) {
+        // After the stop, so writing the last slots does not add to pylon's buffer count.
+        summary.record = recorder->Finish();
+        WriteNotes(notesFile, request, camera, started, records, summary);
+    }
 
-    return Report(records, summary);
+    return Report(std::cout, records, summary);
 }
 
 // Lists the cameras and, if asked, grabs. Catches pylon errors here, while pylon
@@ -576,9 +686,7 @@ int GrabAndReport(Pylon::CTlFactory& factory, const GrabRequest& request)
 int Run(const std::optional<GrabRequest>& request)
 {
     try {
-        std::cout << "capture | commit " << kGitCommit
-                  << " | pylon " << Pylon::GetPylonVersionString()
-                  << " | OpenCV " << CV_VERSION << '\n';
+        std::cout << VersionLine() << '\n';
 
         Pylon::CTlFactory& factory = Pylon::CTlFactory::GetInstance();
         if (ListCameras(factory) == 0) {

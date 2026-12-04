@@ -51,7 +51,7 @@ add_custom_target(build_info
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/build_info.h
   COMMENT "Recording the git commit in build_info.h")
 
-add_executable(capture main.cpp)
+add_executable(capture main.cpp recording.cpp)
 add_dependencies(capture build_info)
 target_include_directories(capture PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(capture PRIVATE pylon::pylon ${OpenCV_LIBS})
