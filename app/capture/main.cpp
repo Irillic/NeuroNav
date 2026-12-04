@@ -304,6 +304,7 @@ struct ReplayStats {
 // What the run saw: the grab loop (with pylon's lost-frame counters for the
 // camera's USB stream) or the replay loop, the window and the recorder.
 struct RunSummary {
+    std::string grabError;  // a pylon error that stopped the grab, with camera and grab-result number
     std::size_t failedGrabs = 0;
     std::uint32_t firstFailureCode = 0;
     std::string firstFailureText;
@@ -531,6 +532,9 @@ int Report(std::ostream& out, const std::vector<FrameRecord>& records, const Run
     out << std::fixed << std::setprecision(3)
         << "\nResults: " << records.size() << " grab results, " << received
         << " frames received, " << summary.failedGrabs << " failed grabs\n";
+    if (!summary.grabError.empty()) {
+        out << "  stopped by an error: " << summary.grabError << '\n';
+    }
     if (summary.stoppedEarly) {
         out << "  stopped early with Esc\n";
     }
@@ -643,6 +647,10 @@ int Report(std::ostream& out, const std::vector<FrameRecord>& records, const Run
         PrintRecord(out, i, records[i]);
     }
 
+    if (!summary.grabError.empty()) {
+        out << "Grab stopped by an error (exit code 2)\n";
+        return kExitError;
+    }
     const bool notSaved = summary.recordRequested && summary.record.framesWritten != received;
     const bool lost = summary.failedGrabs > 0 || missingIds > 0 || outOfOrderIds > 0 || invalidIds > 0
                       || summary.missedFrames > 0 || summary.failedBuffers > 0
@@ -810,7 +818,16 @@ int GrabAndReport(Pylon::CTlFactory& factory, const Request& request)
     Pylon::CBaslerUniversalGrabResultPtr result;
     camera.StartGrabbing(Pylon::GrabStrategy_OneByOne);
     for (std::size_t i = 0; i < request.frames; ++i) {
-        camera.RetrieveResult(kRetrieveTimeoutMs, result, Pylon::TimeoutHandling_ThrowException);
+        try {
+            camera.RetrieveResult(kRetrieveTimeoutMs, result, Pylon::TimeoutHandling_ThrowException);
+        }
+        catch (const Pylon::GenericException& e) {
+            // The grab stops here, but what arrived is still reported, shown and saved
+            // (coding guide: report which camera and which frame; log 2026-12-04).
+            summary.grabError = "camera " + request.serial + ", after " + std::to_string(i) + " grab results: "
+                                + e.GetDescription();
+            break;
+        }
         FrameView frame;
         frame.record.t_ns_host_steady = Nanoseconds(std::chrono::steady_clock::now().time_since_epoch());
         frame.record.succeeded = result->GrabSucceeded();
@@ -864,7 +881,11 @@ int GrabAndReport(Pylon::CTlFactory& factory, const Request& request)
         WriteNotes(files.notes, heading.str(), users.records, summary);
     }
 
-    return Report(std::cout, users.records, summary);
+    const int exitCode = Report(std::cout, users.records, summary);
+    if (!summary.grabError.empty()) {
+        std::cerr << "pylon error: " << summary.grabError << '\n';
+    }
+    return exitCode;
 }
 
 // Replay: feeds a recording through PassOn, the same code as the camera's frames,
