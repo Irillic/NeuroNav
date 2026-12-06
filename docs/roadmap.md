@@ -100,7 +100,7 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 - [x] Program 2: grab frames; print size, camera timestamp, frame number and frame rate: done 2026-12-03, `app/capture/`
 - [x] Program 3: live view (Bayer to colour conversion): done 2026-12-03, `app/capture/`; display on its own thread (D-46); M2-PC-6 met with both cameras (log)
 - [x] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step: done 2026-12-04, `app/capture/`; raw file per camera (D-48); both cameras 80 s on drive D, 0 lost (log)
-- [ ] Replay: feed a recording through the same code as the live feed
+- [x] Replay: feed a recording through the same code as the live feed: done 2026-12-04, `app/capture/` (`capture --replay`); M2-PC-7 met, replay identical to the saved data (SHA-256) at both paces; two-camera runs with the window on the new code clean, 0 of 8,200 frames lost per camera, twice (log)
 - [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here)
 - [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
