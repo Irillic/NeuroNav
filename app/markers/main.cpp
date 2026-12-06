@@ -4,7 +4,8 @@
 // uses, so the printed tags and the detector cannot disagree.
 // --raw: finds the tags in every frame of a recording made with capture --record
 // (D-48 format) and reports, per expected ID, the frames it was found in, any wrong
-// or repeated ID, the tag's size in pixels and the time per frame.
+// or repeated ID, the tag's size in pixels, the time per frame and each corner's
+// jitter (D-50 part 4); --csv also saves every corner found.
 // Exit codes: 0 done (with --raw: every frame found every expected tag once and no
 // wrong ID), 2 error (including a wrong argument, with the usage text), 3 with
 // --raw: the run finished, but a tag was missed or a wrong or repeated ID found.
@@ -16,6 +17,7 @@
 #include <opencv2/objdetect/aruco_dictionary.hpp>
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -72,10 +74,11 @@ constexpr const char* kUsage =
     "          write an A4 print sheet of AprilTag 36h11 tags with these IDs, each black\n"
     "          square <size> mm across, and a 100 mm scale bar; an existing file is not replaced\n"
     "  markers --raw <file.raw> --ids <id,id,...> --refine none|subpix|contour|apriltag\n"
-    "          [--picture <file.png>]\n"
+    "          [--picture <file.png>] [--csv <file.csv>]\n"
     "          find the tags in every frame of a recording made with capture --record and\n"
-    "          report each expected ID, wrong or repeated IDs and the time per frame;\n"
-    "          --picture also saves the first frame with the tags found drawn on it\n";
+    "          report each expected ID, wrong or repeated IDs, the time per frame and each\n"
+    "          corner's jitter; --picture also saves the first frame with the tags found\n"
+    "          drawn on it, --csv every corner found\n";
 
 // A wrong or missing command-line argument.
 struct UsageError : std::runtime_error {
@@ -91,6 +94,7 @@ struct Request {
     std::string refineName;             // detection: as given on the command line
     cv::aruco::CornerRefineMethod refineMethod = cv::aruco::CORNER_REFINE_NONE;  // detection
     std::filesystem::path pictureFile;  // detection, optional
+    std::filesystem::path csvFile;      // detection, optional
 };
 
 // Whole numbers from 0 to tagCount - 1, separated by commas, none twice.
@@ -151,6 +155,17 @@ cv::aruco::CornerRefineMethod ParseRefine(const std::string& text)
     throw UsageError("--refine is none, subpix, contour or apriltag, got '" + text + "'");
 }
 
+// An optional output file of --raw: the right extension, and not there already.
+void CheckNewOutput(const std::filesystem::path& file, const char* option, const char* extension)
+{
+    if (file.extension() != extension) {
+        throw UsageError(std::format("{} needs a file name ending in {}", option, extension));
+    }
+    if (std::filesystem::exists(file)) {
+        throw UsageError(file.string() + " already exists: give every output its own file name");
+    }
+}
+
 // --sheet and --raw are separate jobs; each refuses the other's arguments.
 Request ParseArguments(int argc, char* argv[], int tagCount)
 {
@@ -158,7 +173,7 @@ Request ParseArguments(int argc, char* argv[], int tagCount)
     for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
         if (name != "--ids" && name != "--sheet" && name != "--tag-mm" && name != "--raw" && name != "--refine"
-            && name != "--picture") {
+            && name != "--picture" && name != "--csv") {
             throw UsageError("unknown argument " + name);
         }
         if (i + 1 >= argc) {
@@ -176,8 +191,10 @@ Request ParseArguments(int argc, char* argv[], int tagCount)
         } else if (name == "--refine") {
             request.refineMethod = ParseRefine(value);
             request.refineName = value;
-        } else {
+        } else if (name == "--picture") {
             request.pictureFile = value;
+        } else {
+            request.csvFile = value;
         }
     }
     if (request.sheetFile.empty() == request.rawFile.empty()) {
@@ -187,8 +204,8 @@ Request ParseArguments(int argc, char* argv[], int tagCount)
         throw UsageError("--ids is needed");
     }
     if (!request.sheetFile.empty()) {
-        if (!request.refineName.empty() || !request.pictureFile.empty()) {
-            throw UsageError("--refine and --picture go with --raw");
+        if (!request.refineName.empty() || !request.pictureFile.empty() || !request.csvFile.empty()) {
+            throw UsageError("--refine, --picture and --csv go with --raw");
         }
         if (request.tag_mm == 0.0) {
             throw UsageError("--sheet needs --tag-mm");
@@ -205,12 +222,13 @@ Request ParseArguments(int argc, char* argv[], int tagCount)
         throw UsageError("--raw needs --refine, so every report names its corner method");
     }
     if (!request.pictureFile.empty()) {
-        if (request.pictureFile.extension() != ".png") {
-            throw UsageError("--picture writes a PNG: give a file name ending in .png");
-        }
-        if (std::filesystem::exists(request.pictureFile)) {
-            throw UsageError(request.pictureFile.string() + " already exists: give every picture its own file name");
-        }
+        CheckNewOutput(request.pictureFile, "--picture", ".png");
+    }
+    if (!request.csvFile.empty()) {
+        CheckNewOutput(request.csvFile, "--csv", ".csv");
+    }
+    if (!request.pictureFile.empty() && request.pictureFile == request.csvFile) {
+        throw UsageError("--picture and --csv need different files");
     }
     return request;
 }
@@ -365,10 +383,12 @@ struct Timing {
     }
 };
 
-// A frame of the recording: its position in the file and the camera's frame number.
+// A frame of the recording: its position in the file, the camera's frame number and
+// its exposure start (camera clock, ticks; 1 tick = 1 ns, app/capture/README.md).
 struct FrameRef {
     std::uint64_t index = 0;
     std::uint64_t blockId = 0;
+    std::uint64_t t_ticks_camera = 0;
 };
 
 std::string FrameText(const FrameRef& frame)
@@ -412,6 +432,118 @@ void WritePicture(const std::filesystem::path& file, const cv::Mat& bayer,
     cv::aruco::drawDetectedMarkers(picture, corners, ids);
     if (!cv::imwrite(file.string(), picture)) {
         throw std::runtime_error("writing the picture " + file.string() + " failed");
+    }
+}
+
+// A tag has four corners, in OpenCV's order: corner 0 is the tag's top-left as
+// printed, then clockwise.
+constexpr std::size_t kCorners = 4;
+
+// One row of the CSV: a tag found in a frame, with its four corners in px.
+void WriteCsvRow(std::ofstream& csv, const FrameRef& frame, int id, const char* status,
+                 const std::vector<cv::Point2f>& corners)
+{
+    csv << std::format("{},{},{},{},{}", frame.index, frame.blockId, frame.t_ticks_camera, id, status);
+    for (const cv::Point2f& corner : corners) {
+        csv << std::format(",{:.4f},{:.4f}", corner.x, corner.y);
+    }
+    csv << '\n';
+}
+
+// How much one corner's position spreads over the frames its tag was found in, px,
+// in this camera's image (D-50 part 4).
+struct CornerJitter {
+    std::size_t frames = 0;
+    double averageX_px = 0.0;
+    double averageY_px = 0.0;
+    double sdX_px = 0.0;        // sample standard deviation (n - 1)
+    double sdY_px = 0.0;
+    double larger_px = 0.0;     // the larger of sdX_px and sdY_px
+    double combined_px = 0.0;   // sqrt(sdX_px^2 + sdY_px^2)
+    double jumpX_px = 0.0;      // the largest |x - average x| of one frame
+    double jumpY_px = 0.0;      // the largest |y - average y| of one frame
+};
+
+// The average first, then the spread around it, in double precision, so a spread
+// of hundredths of a pixel around positions in the thousands stays accurate.
+CornerJitter Jitter(const std::vector<cv::Point2f>& positions)
+{
+    if (positions.size() < 2) {
+        throw std::invalid_argument("jitter needs a corner in at least 2 frames");
+    }
+    CornerJitter jitter;
+    jitter.frames = positions.size();
+    const auto n = static_cast<double>(positions.size());
+    for (const cv::Point2f& position : positions) {
+        jitter.averageX_px += position.x;
+        jitter.averageY_px += position.y;
+    }
+    jitter.averageX_px /= n;
+    jitter.averageY_px /= n;
+    double sumSquaresX = 0.0;
+    double sumSquaresY = 0.0;
+    for (const cv::Point2f& position : positions) {
+        const double dx = position.x - jitter.averageX_px;
+        const double dy = position.y - jitter.averageY_px;
+        sumSquaresX += dx * dx;
+        sumSquaresY += dy * dy;
+        jitter.jumpX_px = std::max(jitter.jumpX_px, std::abs(dx));
+        jitter.jumpY_px = std::max(jitter.jumpY_px, std::abs(dy));
+    }
+    jitter.sdX_px = std::sqrt(sumSquaresX / (n - 1.0));
+    jitter.sdY_px = std::sqrt(sumSquaresY / (n - 1.0));
+    jitter.larger_px = std::max(jitter.sdX_px, jitter.sdY_px);
+    jitter.combined_px = std::sqrt(jitter.sdX_px * jitter.sdX_px + jitter.sdY_px * jitter.sdY_px);
+    return jitter;
+}
+
+// The jitter table, one row per corner of each expected ID, then for each measure
+// the largest across all corners and where it is.
+void PrintJitter(const std::vector<int>& expectedIds,
+                 const std::map<int, std::array<std::vector<cv::Point2f>, kCorners>>& positions)
+{
+    constexpr std::size_t kMeasures = 6;
+    constexpr std::array<const char*, kMeasures> kNames{"sd x", "sd y", "larger", "combined", "jump x", "jump y"};
+    struct Largest {
+        double value_px = -1.0;
+        int id = 0;
+        std::size_t corner = 0;
+    };
+    std::array<Largest, kMeasures> largest{};
+
+    std::cout << "\nCorner jitter, px in this camera's image, over the frames each tag was found in\n"
+              << "(sd: sample standard deviation, n - 1; larger: the larger of sd x and sd y;\n"
+              << " combined: sqrt(sd x^2 + sd y^2); jump: the largest distance of one frame from the average):\n"
+              << "  tag corner frames   average x   average y    sd x    sd y  larger combined  jump x  jump y\n";
+    for (const int id : expectedIds) {
+        for (std::size_t corner = 0; corner < kCorners; ++corner) {
+            const std::vector<cv::Point2f>& cornerPositions = positions.at(id)[corner];
+            if (cornerPositions.size() < 2) {
+                std::cout << std::format("  {:>3} {:>6} {:>6}   too few frames for jitter\n", id, corner, cornerPositions.size());
+                continue;
+            }
+            const CornerJitter jitter = Jitter(cornerPositions);
+            const std::array<double, kMeasures> values{jitter.sdX_px,      jitter.sdY_px,    jitter.larger_px,
+                                                       jitter.combined_px, jitter.jumpX_px, jitter.jumpY_px};
+            std::cout << std::format("  {:>3} {:>6} {:>6} {:>11.4f} {:>11.4f} {:>7.4f} {:>7.4f} {:>7.4f} {:>8.4f} {:>7.4f} {:>7.4f}\n",
+                                     id, corner, jitter.frames, jitter.averageX_px, jitter.averageY_px, values[0],
+                                     values[1], values[2], values[3], values[4], values[5]);
+            for (std::size_t m = 0; m < kMeasures; ++m) {
+                if (values[m] > largest[m].value_px) {
+                    largest[m] = Largest{values[m], id, corner};
+                }
+            }
+        }
+    }
+    std::cout << "  largest across all corners:";
+    if (largest[0].value_px < 0.0) {
+        std::cout << " none (no corner in 2 frames or more)\n";
+        return;
+    }
+    std::cout << '\n';
+    for (std::size_t m = 0; m < kMeasures; ++m) {
+        std::cout << std::format("    {:<9} {:.4f} px (tag {}, corner {})\n", kNames[m], largest[m].value_px,
+                                 largest[m].id, largest[m].corner);
     }
 }
 
@@ -462,9 +594,22 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
     parameters.cornerRefinementMethod = request.refineMethod;
     const cv::aruco::ArucoDetector detector(dictionary, parameters);
 
+    std::ofstream csv;
+    if (!request.csvFile.empty()) {
+        csv.open(request.csvFile, std::ios::binary);
+        if (!csv) {
+            throw std::runtime_error("cannot create " + request.csvFile.string());
+        }
+        csv << "frame_index,block_id,t_ticks_camera,tag_id,status,x0_px,y0_px,x1_px,y1_px,x2_px,y2_px,x3_px,y3_px\n";
+    }
+
     std::map<int, IdTally> tallies;
+    std::map<int, std::array<std::vector<cv::Point2f>, kCorners>> positions;  // per expected ID and corner, one per frame found
     for (const int id : request.ids) {
         tallies[id] = IdTally{};
+        for (std::vector<cv::Point2f>& cornerPositions : positions[id]) {
+            cornerPositions.reserve(frames);
+        }
     }
     std::map<int, Occurrences> wrongIds;
     std::map<int, Occurrences> repeatedIds;
@@ -478,7 +623,7 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
     std::set<int> foundInFrame;
     for (std::size_t k = 0; k < frames; ++k) {
         const recording::FrameView frame = reader.Read();  // checks the frame index; pixels valid until the next Read()
-        const FrameRef ref{k, frame.record.block_id};
+        const FrameRef ref{k, frame.record.block_id, frame.record.t_ticks_camera};
         // Wraps the reader's buffer without copying; it is only read from.
         const cv::Mat bayer(height_px, width_px, CV_8UC1, const_cast<std::byte*>(frame.pixels));
 
@@ -498,14 +643,21 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
         foundInFrame.clear();
         for (std::size_t t = 0; t < ids.size(); ++t) {
             const int id = ids[t];
+            if (corners[t].size() != kCorners) {
+                throw std::runtime_error(std::format("OpenCV returned tag {} in {} with {} corners, not {}", id,
+                                                     FrameText(ref), corners[t].size(), kCorners));
+            }
             const auto tally = tallies.find(id);
+            const char* status = "expected";
             if (tally == tallies.end()) {
+                status = "wrong";
                 Occurrences& wrong = wrongIds[id];
                 if (wrong.count++ == 0) {
                     wrong.first = ref;
                 }
                 passed = false;
             } else if (!foundInFrame.insert(id).second) {
+                status = "repeated";
                 Occurrences& repeated = repeatedIds[id];
                 if (repeated.count++ == 0) {
                     repeated.first = ref;
@@ -514,6 +666,13 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
             } else {
                 ++tally->second.framesFound;
                 tally->second.edgeSum_px += AverageEdge_px(corners[t]);
+                std::array<std::vector<cv::Point2f>, kCorners>& idPositions = positions.at(id);
+                for (std::size_t corner = 0; corner < kCorners; ++corner) {
+                    idPositions[corner].push_back(corners[t][corner]);
+                }
+            }
+            if (csv.is_open()) {
+                WriteCsvRow(csv, ref, id, status, corners[t]);
             }
         }
         for (auto& [id, tally] : tallies) {
@@ -526,6 +685,12 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
         }
         if (passed) {
             ++framesPassed;
+        }
+    }
+    if (csv.is_open()) {
+        csv.close();
+        if (!csv) {
+            throw std::runtime_error("writing " + request.csvFile.string() + " failed");
         }
     }
 
@@ -549,6 +714,11 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
     if (!request.pictureFile.empty()) {
         std::cout << "  check picture: " << request.pictureFile.string() << " (frame 0)\n";
     }
+    if (!request.csvFile.empty()) {
+        std::cout << "  corners: " << request.csvFile.string() << " (one row per tag found per frame)\n";
+    }
+    PrintJitter(request.ids, positions);
+    std::cout << '\n';
     if (framesPassed == frames) {
         std::cout << "Every frame: every expected tag found once with the right ID, no wrong ID (exit code 0)\n";
         return kExitOk;

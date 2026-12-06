@@ -1,6 +1,6 @@
 # markers
 
-Roadmap M2, Marker detection on still images (D-50): find the pen's AprilTag 36h11 tags in recordings made with `capture --record`, offline. Step 1: write the print sheet of test tags. Step 2: find the tags in every frame of a recording and report them. Step 3, not yet written: corner jitter (M2-PC-9) and a CSV of the corners.
+Roadmap M2, Marker detection on still images (D-50): find the pen's AprilTag 36h11 tags in recordings made with `capture --record`, offline. Step 1: write the print sheet of test tags. Step 2: find the tags in every frame of a recording and report them. Step 3: each corner's jitter (M2-PC-9, D-50 part 4) and a CSV of every corner found.
 
 ## Language and tools
 
@@ -36,12 +36,14 @@ Print it:
 3. With calipers, measure the scale bar (printed as 100 mm) and the edge of one black square (printed as the `--tag-mm` value). Note both in the log.
 4. Glue the sheet flat to a rigid plate, as for the calibration board (D-33).
 
-Find the tags in a recording made with `capture --record` (one camera's `.raw` file), with a check picture of the first frame:
+Find the tags in a recording made with `capture --record` (one camera's `.raw` file), with a check picture of the first frame and a CSV of every corner:
 
 ```
-app\markers\build\markers.exe --raw D:\m2_tests\stills\2026-12-06_camA_650_test\40314045.raw --ids 0,1,2,3 --refine subpix --picture D:\m2_tests\stills\2026-12-06_camA_650_test\check_subpix.png
+app\markers\build\markers.exe --raw D:\m2_tests\stills\2026-12-06_camA_650_test\40314045.raw --ids 0,1,2,3 --refine subpix --picture D:\m2_tests\stills\2026-12-06_camA_650_test\check_subpix.png --csv D:\m2_tests\stills\2026-12-06_camA_650_test\corners_subpix.csv
 $LASTEXITCODE
 ```
+
+For jitter (M2-PC-9), the sheet, on its rigid plate, and the camera must not move during the recording: anything that moves shows up as jitter.
 
 ## Interface
 
@@ -59,13 +61,15 @@ Two jobs: `--sheet` writes a print sheet, `--raw` finds the tags in a recording.
 
 ### Tags in a recording
 
-- Arguments: `--raw <file.raw>` (a recording of one camera, BayerRG8), `--ids <id,id,...>` (the tags expected in every frame) and `--refine none|subpix|contour|apriltag` (OpenCV's corner refinement method; always given, so every report names it), all three needed; `--picture <file.png>` optional, never replacing an existing file.
+- Arguments: `--raw <file.raw>` (a recording of one camera, BayerRG8), `--ids <id,id,...>` (the tags expected in every frame) and `--refine none|subpix|contour|apriltag` (OpenCV's corner refinement method; always given, so every report names it), all three needed; `--picture <file.png>` and `--csv <file.csv>` optional, each never replacing an existing file.
 - The recording is read in order, unbuffered, by `capture`'s reader, which checks the file header and size first and each frame's index while reading; any mismatch stops the program with exit code 2. Nothing is skipped.
 - Per frame: the frame is lent by the reader and used without copying; it is converted from BayerRG8 to grey (OpenCV `COLOR_BayerRGGB2GRAY`) into one grey image reused for every frame, then OpenCV's ArUco detector looks for AprilTag 36h11 tags with the chosen refinement and OpenCV's default settings otherwise. Grey conversion and detection are timed separately on the laptop steady clock.
 - Each tag found is one of: an expected ID, counted for that ID; an ID not in `--ids`, a **wrong ID**; or an expected ID already found in that frame, a **repeated ID**. An expected ID not found in a frame is **missed**. A frame passes when every expected ID is found once and there is no wrong ID.
 - With `--picture`, frame 0 is converted to colour and saved at full size with each found tag's outline, its corner 0 (a small red square: the tag's top-left corner as printed) and its ID drawn by OpenCV (`drawDetectedMarkers`).
-- Positions: corners in px in that camera's image, OpenCV's convention: (0, 0) is the centre of the top-left pixel, x to the right, y down. Frames are named by their index in the file and their block ID (the camera's frame number, D-34).
-- Output on the console: the recording (file, frames, camera, size, pixel format), the detector and refinement, the expected IDs; then per expected ID the frames it was found in, the tag's average edge length in px over those frames and the first frame it was missed in; wrong IDs and repeated IDs, each with how often and the first frame; the frames that passed; the grey conversion and detection time per frame (average and longest); and the last line, whether every frame passed.
+- Positions: corners in px in that camera's image, OpenCV's convention: (0, 0) is the centre of the top-left pixel, x to the right, y down. A tag's corners come in OpenCV's order: corner 0 is the tag's top-left as printed, then clockwise. Frames are named by their index in the file and their block ID (the camera's frame number, D-34).
+- With `--csv`, one row per tag found per frame, in the order found, with a header row: `frame_index`, `block_id`, `t_ticks_camera` (exposure start, camera clock, ticks; 1 tick = 1 ns), `tag_id`, `status` (`expected`, `wrong` or `repeated`, as above), then `x0_px, y0_px` to `x3_px, y3_px`, the four corners to 4 decimals. Wrong and repeated tags are in the CSV too, so nothing found is hidden.
+- Jitter (D-50 part 4): for each corner of each expected ID, over the frames the tag was found in once: frames used; average x and y; standard deviation in x and in y (sample, n − 1); the larger of the two; the combined spread √(sd x² + sd y²); and the largest jump of one frame from the average, in x and in y separately; all in px to 4 decimals. The average is worked out first and the spread around it second, in double precision. A corner in fewer than 2 frames gets "too few frames for jitter". Below the table, for each measure, the largest across all corners and the tag and corner it belongs to. Numbers only: the exit code does not depend on them (M2-PC-9).
+- Output on the console: the recording (file, frames, camera, size, pixel format), the detector and refinement, the expected IDs; then per expected ID the frames it was found in, the tag's average edge length in px over those frames and the first frame it was missed in; wrong IDs and repeated IDs, each with how often and the first frame; the frames that passed; the grey conversion and detection time per frame (average and longest); the jitter table; and the last line, whether every frame passed.
 
 ### Both
 
