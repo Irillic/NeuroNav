@@ -1,13 +1,23 @@
 // markers: roadmap M2, Marker detection on still images (D-50).
-// Step 1: --sheet writes an A4 print sheet of AprilTag 36h11 tags as an SVG in
+// --sheet: writes an A4 print sheet of AprilTag 36h11 tags as an SVG in
 // millimetres. The cell pattern comes from the same OpenCV tag list the detector
 // uses, so the printed tags and the detector cannot disagree.
-// Exit codes: 0 done, 2 error (including a wrong argument, with the usage text).
+// --raw: finds the tags in every frame of a recording made with capture --record
+// (D-48 format) and reports, per expected ID, the frames it was found in, any wrong
+// or repeated ID, the tag's size in pixels and the time per frame.
+// Exit codes: 0 done (with --raw: every frame found every expected tag once and no
+// wrong ID), 2 error (including a wrong argument, with the usage text), 3 with
+// --raw: the run finished, but a tag was missed or a wrong or repeated ID found.
 
 #include <opencv2/core.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
+#include <opencv2/objdetect/aruco_detector.hpp>
 #include <opencv2/objdetect/aruco_dictionary.hpp>
 
+#include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +26,7 @@
 #include <format>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -23,11 +34,13 @@
 #include <vector>
 
 #include "build_info.h"
+#include "recording.h"
 
 namespace {
 
 constexpr int kExitOk = 0;
 constexpr int kExitError = 2;
+constexpr int kExitTagsMissed = 3;
 
 // AprilTag 36h11: 6 x 6 data cells inside a black border one cell wide, so the
 // black square is 8 cells across. The tag size is the edge of that black square (D-50).
@@ -57,17 +70,27 @@ constexpr const char* kUsage =
     "usage:\n"
     "  markers --sheet <file.svg> --ids <id,id,...> --tag-mm <size>\n"
     "          write an A4 print sheet of AprilTag 36h11 tags with these IDs, each black\n"
-    "          square <size> mm across, and a 100 mm scale bar; an existing file is not replaced\n";
+    "          square <size> mm across, and a 100 mm scale bar; an existing file is not replaced\n"
+    "  markers --raw <file.raw> --ids <id,id,...> --refine none|subpix|contour|apriltag\n"
+    "          [--picture <file.png>]\n"
+    "          find the tags in every frame of a recording made with capture --record and\n"
+    "          report each expected ID, wrong or repeated IDs and the time per frame;\n"
+    "          --picture also saves the first frame with the tags found drawn on it\n";
 
 // A wrong or missing command-line argument.
 struct UsageError : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
+// What to do, from the command line: write a sheet, or find the tags in a recording.
 struct Request {
-    std::filesystem::path sheetFile;
-    std::vector<int> ids;
-    double tag_mm = 0.0;  // edge of the black square
+    std::vector<int> ids;               // both: the tags on the sheet, or the tags expected in the recording
+    std::filesystem::path sheetFile;    // sheet
+    double tag_mm = 0.0;                // sheet: edge of the black square
+    std::filesystem::path rawFile;      // detection: a .raw written by capture --record
+    std::string refineName;             // detection: as given on the command line
+    cv::aruco::CornerRefineMethod refineMethod = cv::aruco::CORNER_REFINE_NONE;  // detection
+    std::filesystem::path pictureFile;  // detection, optional
 };
 
 // Whole numbers from 0 to tagCount - 1, separated by commas, none twice.
@@ -110,31 +133,84 @@ double ParseTagSize(const std::string& text)
     return size_mm;
 }
 
+// OpenCV's corner refinement methods, by the name used on the command line.
+cv::aruco::CornerRefineMethod ParseRefine(const std::string& text)
+{
+    if (text == "none") {
+        return cv::aruco::CORNER_REFINE_NONE;
+    }
+    if (text == "subpix") {
+        return cv::aruco::CORNER_REFINE_SUBPIX;
+    }
+    if (text == "contour") {
+        return cv::aruco::CORNER_REFINE_CONTOUR;
+    }
+    if (text == "apriltag") {
+        return cv::aruco::CORNER_REFINE_APRILTAG;
+    }
+    throw UsageError("--refine is none, subpix, contour or apriltag, got '" + text + "'");
+}
+
+// --sheet and --raw are separate jobs; each refuses the other's arguments.
 Request ParseArguments(int argc, char* argv[], int tagCount)
 {
     Request request;
     for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
-        if (name != "--sheet" && name != "--ids" && name != "--tag-mm") {
+        if (name != "--ids" && name != "--sheet" && name != "--tag-mm" && name != "--raw" && name != "--refine"
+            && name != "--picture") {
             throw UsageError("unknown argument " + name);
         }
         if (i + 1 >= argc) {
             throw UsageError("missing value after " + name);
         }
         const std::string value = argv[++i];
-        if (name == "--sheet") {
-            request.sheetFile = value;
-        } else if (name == "--ids") {
+        if (name == "--ids") {
             request.ids = ParseIds(value, tagCount);
-        } else {
+        } else if (name == "--sheet") {
+            request.sheetFile = value;
+        } else if (name == "--tag-mm") {
             request.tag_mm = ParseTagSize(value);
+        } else if (name == "--raw") {
+            request.rawFile = value;
+        } else if (name == "--refine") {
+            request.refineMethod = ParseRefine(value);
+            request.refineName = value;
+        } else {
+            request.pictureFile = value;
         }
     }
-    if (request.sheetFile.empty() || request.ids.empty() || request.tag_mm == 0.0) {
-        throw UsageError("--sheet, --ids and --tag-mm are all needed");
+    if (request.sheetFile.empty() == request.rawFile.empty()) {
+        throw UsageError("give either --sheet or --raw");
     }
-    if (std::filesystem::exists(request.sheetFile)) {
-        throw UsageError(request.sheetFile.string() + " already exists: give every sheet its own file name");
+    if (request.ids.empty()) {
+        throw UsageError("--ids is needed");
+    }
+    if (!request.sheetFile.empty()) {
+        if (!request.refineName.empty() || !request.pictureFile.empty()) {
+            throw UsageError("--refine and --picture go with --raw");
+        }
+        if (request.tag_mm == 0.0) {
+            throw UsageError("--sheet needs --tag-mm");
+        }
+        if (std::filesystem::exists(request.sheetFile)) {
+            throw UsageError(request.sheetFile.string() + " already exists: give every sheet its own file name");
+        }
+        return request;
+    }
+    if (request.tag_mm != 0.0) {
+        throw UsageError("--tag-mm goes with --sheet");
+    }
+    if (request.refineName.empty()) {
+        throw UsageError("--raw needs --refine, so every report names its corner method");
+    }
+    if (!request.pictureFile.empty()) {
+        if (request.pictureFile.extension() != ".png") {
+            throw UsageError("--picture writes a PNG: give a file name ending in .png");
+        }
+        if (std::filesystem::exists(request.pictureFile)) {
+            throw UsageError(request.pictureFile.string() + " already exists: give every picture its own file name");
+        }
     }
     return request;
 }
@@ -272,6 +348,215 @@ void WriteSheet(const Request& request, const cv::aruco::Dictionary& dictionary)
               << "  Print at 100 % (actual size, not fit to page); measure the scale bar and a black square with calipers.\n";
 }
 
+std::int64_t Nanoseconds(std::chrono::steady_clock::duration d)
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(d).count();
+}
+
+// Time per frame for one stage, laptop steady clock.
+struct Timing {
+    std::int64_t total_ns = 0;
+    std::int64_t longest_ns = 0;
+
+    void Add(std::int64_t ns)
+    {
+        total_ns += ns;
+        longest_ns = std::max(longest_ns, ns);
+    }
+};
+
+// A frame of the recording: its position in the file and the camera's frame number.
+struct FrameRef {
+    std::uint64_t index = 0;
+    std::uint64_t blockId = 0;
+};
+
+std::string FrameText(const FrameRef& frame)
+{
+    return std::format("frame {} (block ID {})", frame.index, frame.blockId);
+}
+
+// One expected ID over the recording.
+struct IdTally {
+    std::size_t framesFound = 0;
+    double edgeSum_px = 0.0;           // sum of the tag's average edge length over the frames it was found in
+    std::size_t framesMissed = 0;
+    FrameRef firstMissed;              // valid when framesMissed > 0
+};
+
+// A wrong ID (not in --ids), or an expected ID found more than once in one frame.
+struct Occurrences {
+    std::size_t count = 0;
+    FrameRef first;
+};
+
+// Average of a tag's four edge lengths, px, in the camera image.
+double AverageEdge_px(const std::vector<cv::Point2f>& corners)
+{
+    double sum_px = 0.0;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const cv::Point2f edge = corners[(i + 1) % corners.size()] - corners[i];
+        sum_px += std::hypot(edge.x, edge.y);
+    }
+    return sum_px / static_cast<double>(corners.size());
+}
+
+// The frame in colour with each found tag's outline, corner 0 (the tag's top-left as
+// printed) and ID drawn on it by OpenCV, at full size, so the corners can be checked
+// by zooming in.
+void WritePicture(const std::filesystem::path& file, const cv::Mat& bayer,
+                  const std::vector<std::vector<cv::Point2f>>& corners, const std::vector<int>& ids)
+{
+    cv::Mat picture;
+    cv::cvtColor(bayer, picture, cv::COLOR_BayerRGGB2BGR);
+    cv::aruco::drawDetectedMarkers(picture, corners, ids);
+    if (!cv::imwrite(file.string(), picture)) {
+        throw std::runtime_error("writing the picture " + file.string() + " failed");
+    }
+}
+
+std::string MsText(const Timing& timing, std::size_t frames)
+{
+    return std::format("average {:.1f} ms, longest {:.1f} ms",
+                       static_cast<double>(timing.total_ns) / static_cast<double>(frames) / 1e6,
+                       static_cast<double>(timing.longest_ns) / 1e6);
+}
+
+void PrintOccurrences(const char* heading, const std::map<int, Occurrences>& occurrences)
+{
+    std::cout << "  " << heading << ':';
+    if (occurrences.empty()) {
+        std::cout << " none\n";
+        return;
+    }
+    std::cout << '\n';
+    for (const auto& [id, seen] : occurrences) {
+        std::cout << std::format("    ID {}: {} times, first in {}\n", id, seen.count, FrameText(seen.first));
+    }
+}
+
+// Finds the tags in every frame of the recording, in order, and reports them.
+// Corners are in px in this camera's image: (0, 0) is the centre of the top-left
+// pixel, x to the right, y down. Times are on the laptop steady clock.
+int DetectAndReport(const Request& request, const cv::aruco::Dictionary& dictionary)
+{
+    recording::Reader reader(request.rawFile);  // checks the file header and size
+    const std::string pixelFormat = reader.PixelFormat();
+    const auto frames = static_cast<std::size_t>(reader.FrameCount());
+    const auto width_px = static_cast<int>(reader.Width());
+    const auto height_px = static_cast<int>(reader.Height());
+    std::cout << "\nRecording " << request.rawFile.string() << ": " << frames << " frames from camera "
+              << reader.CameraSerial() << ", " << width_px << " x " << height_px << ' ' << pixelFormat << '\n'
+              << "Detector: OpenCV ArUco, AprilTag 36h11, corner refinement " << request.refineName
+              << ", other settings OpenCV's defaults\n"
+              << "Expected IDs: " << IdList(request.ids) << '\n';
+    if (pixelFormat != "BayerRG8") {
+        throw std::runtime_error(request.rawFile.string() + " is " + pixelFormat + "; markers reads BayerRG8 recordings only");
+    }
+    if (reader.PixelBytes() != static_cast<std::size_t>(width_px) * static_cast<std::size_t>(height_px)) {
+        throw std::runtime_error(std::format("{} holds {} bytes per frame, not one byte per pixel of {} x {} BayerRG8",
+                                             request.rawFile.string(), reader.PixelBytes(), width_px, height_px));
+    }
+
+    cv::aruco::DetectorParameters parameters;
+    parameters.cornerRefinementMethod = request.refineMethod;
+    const cv::aruco::ArucoDetector detector(dictionary, parameters);
+
+    std::map<int, IdTally> tallies;
+    for (const int id : request.ids) {
+        tallies[id] = IdTally{};
+    }
+    std::map<int, Occurrences> wrongIds;
+    std::map<int, Occurrences> repeatedIds;
+    std::size_t framesPassed = 0;
+    Timing greyTime;
+    Timing detectTime;
+
+    cv::Mat grey(height_px, width_px, CV_8UC1);  // reused for every frame: no allocation per frame
+    std::vector<std::vector<cv::Point2f>> corners;
+    std::vector<int> ids;
+    std::set<int> foundInFrame;
+    for (std::size_t k = 0; k < frames; ++k) {
+        const recording::FrameView frame = reader.Read();  // checks the frame index; pixels valid until the next Read()
+        const FrameRef ref{k, frame.record.block_id};
+        // Wraps the reader's buffer without copying; it is only read from.
+        const cv::Mat bayer(height_px, width_px, CV_8UC1, const_cast<std::byte*>(frame.pixels));
+
+        const auto greyStart = std::chrono::steady_clock::now();
+        cv::cvtColor(bayer, grey, cv::COLOR_BayerRGGB2GRAY);
+        const auto detectStart = std::chrono::steady_clock::now();
+        detector.detectMarkers(grey, corners, ids);
+        const auto detectEnd = std::chrono::steady_clock::now();
+        greyTime.Add(Nanoseconds(detectStart - greyStart));
+        detectTime.Add(Nanoseconds(detectEnd - detectStart));
+
+        if (k == 0 && !request.pictureFile.empty()) {
+            WritePicture(request.pictureFile, bayer, corners, ids);
+        }
+
+        bool passed = true;
+        foundInFrame.clear();
+        for (std::size_t t = 0; t < ids.size(); ++t) {
+            const int id = ids[t];
+            const auto tally = tallies.find(id);
+            if (tally == tallies.end()) {
+                Occurrences& wrong = wrongIds[id];
+                if (wrong.count++ == 0) {
+                    wrong.first = ref;
+                }
+                passed = false;
+            } else if (!foundInFrame.insert(id).second) {
+                Occurrences& repeated = repeatedIds[id];
+                if (repeated.count++ == 0) {
+                    repeated.first = ref;
+                }
+                passed = false;
+            } else {
+                ++tally->second.framesFound;
+                tally->second.edgeSum_px += AverageEdge_px(corners[t]);
+            }
+        }
+        for (auto& [id, tally] : tallies) {
+            if (!foundInFrame.contains(id)) {
+                if (tally.framesMissed++ == 0) {
+                    tally.firstMissed = ref;
+                }
+                passed = false;
+            }
+        }
+        if (passed) {
+            ++framesPassed;
+        }
+    }
+
+    std::cout << "\nResults: " << frames << " frames\n";
+    for (const int id : request.ids) {
+        const IdTally& tally = tallies.at(id);
+        std::cout << std::format("  ID {}: found in {} of {} frames", id, tally.framesFound, frames);
+        if (tally.framesFound > 0) {
+            std::cout << std::format(", edge {:.1f} px on average", tally.edgeSum_px / static_cast<double>(tally.framesFound));
+        }
+        if (tally.framesMissed > 0) {
+            std::cout << ", first missed in " << FrameText(tally.firstMissed);
+        }
+        std::cout << '\n';
+    }
+    PrintOccurrences("wrong IDs (not in --ids)", wrongIds);
+    PrintOccurrences("expected IDs found twice in one frame", repeatedIds);
+    std::cout << "  frames with every expected tag found once and no wrong ID: " << framesPassed << " of " << frames << '\n'
+              << "  Bayer to grey per frame: " << MsText(greyTime, frames) << " (laptop clock)\n"
+              << "  detection per frame: " << MsText(detectTime, frames) << " (laptop clock)\n";
+    if (!request.pictureFile.empty()) {
+        std::cout << "  check picture: " << request.pictureFile.string() << " (frame 0)\n";
+    }
+    if (framesPassed == frames) {
+        std::cout << "Every frame: every expected tag found once with the right ID, no wrong ID (exit code 0)\n";
+        return kExitOk;
+    }
+    std::cout << "Not every frame found every expected tag once with no wrong ID (exit code 3)\n";
+    return kExitTagsMissed;
+}
+
 }  // namespace
 
 int main(int argc, char* argv[])
@@ -284,8 +569,11 @@ int main(int argc, char* argv[])
                                                  dictionary.markerSize, dictionary.markerSize, kDataCells, kDataCells));
         }
         const Request request = ParseArguments(argc, argv, dictionary.bytesList.rows);
-        WriteSheet(request, dictionary);
-        return kExitOk;
+        if (!request.sheetFile.empty()) {
+            WriteSheet(request, dictionary);
+            return kExitOk;
+        }
+        return DetectAndReport(request, dictionary);
     } catch (const UsageError& error) {
         std::cerr << "error: " << error.what() << '\n' << kUsage;
         return kExitError;
