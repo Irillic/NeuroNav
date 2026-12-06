@@ -24,6 +24,8 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 | pylon's Camera Link interface (part of the full suite IT installed) takes about 65 s on its first device search; any program that searches all interfaces waits that long | Search the USB interface only (device class `BaslerUsb`) | 2026-12-03 |
 | A camera plugged in loosely came up at USB 2 speed on another port number with no driver; `capture` said only "No device is available" | Push the plugs fully in at both ends; before a run, check that both cameras show as "USB Composite Device" with status OK (`Get-PnpDevice`) | 2026-12-04 |
 | Two `capture` processes started at the same moment: one process's camera listing can hold the other's camera just as it opens ("Device is exclusively opened by another client") | Start the second process about 5 s after the first | 2026-12-04 |
+| A rerun of the same command replaced earlier reports without warning (`Start-Process -RedirectStandardOutput` overwrites) | Give every run its own file name | 2026-12-04 |
+| Cameras on plastic mounts stop sending frames after 4–5 minutes at 45 fps once warm ("Grab timed out", no USB event) | A fan across both cameras for runs over 3 minutes; read the temperature line (HAZ-006) | 2026-12-04 |
 
 ## 2026-11-26: Basler live feed with C++ and pylon (in progress)
 - Goal: live frames from the Basler daA3840-45uc in C++ with pylon, on the Windows laptop

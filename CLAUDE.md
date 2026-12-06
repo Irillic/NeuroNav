@@ -47,6 +47,7 @@ Read these when the task needs them. Do not load them all at once.
 - Say "done" or "passing" only after running the check in this session, and show the command and result. If you could not run it, say "not verified" and why.
 - Report tracking quality as numbers (error, jitter, latency, dropout) with the recording and commit. "Works" is not a result.
 - Timing and camera results count only when measured on the laptop, with its power settings recorded. Label any others.
+- Every run command given to the user ends by saving the laptop's conditions (mains, power plan, free memory, Chrome processes) next to its report, and asks for lighting before the run (M2-PC-10; log 2026-12-04).
 - When challenged, check again before agreeing or disagreeing.
 
 ## Code
