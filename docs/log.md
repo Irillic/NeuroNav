@@ -196,12 +196,12 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Did: `app/markers/`: step 1, a print sheet of the test tags (`0d4314e`); step 2, the tags in every frame of a recording (`7f91352`); step 3, each corner's jitter and a CSV of the corners (`bec907d`). Sheet written to `D:\m2_tests\tags_36h11_ids0-3_20mm.svg` (16:20). Two camera A recordings with `capture --record` (commit `7514271`, `camA_working.pfs`: exposure 20,148 µs, gain 0 dB) in `D:\m2_tests\stills\`: `2026-12-06_camA_650_test` (17:52, 45 frames) and `2026-12-06_camA_home_450` (18:16, 450 frames). The last build of `markers.exe` is `7f91352-dirty`, at 18:19 (`app/markers/build/build_info.h`); `bec907d` was committed at 21:28 and not built after. No wrap-up followed this session; written on 2026-12-07 from the commits and the files on drive D
 - Result:
   - Recordings: 45 of 45 and 450 of 450 frames received and saved, block IDs complete, pylon counters 0, exit 0; FpgaCore 84.9 → 86.0 °C and 83.5 → 87.7 °C
-  - Markers: no result in any file. Neither folder has a picture or a CSV, and the console output was not saved, so whether every tag was found, any wrong ID and the jitter are not known
+  - Markers: not run on these recordings (user, 2026-12-07); neither folder has a picture or a CSV. Whether every tag is found, any wrong ID and the jitter are not known
   - Not recorded: whether the sheet was printed and its scale bar and squares measured; the distance and set-up ("650" in the first folder's name may be 650 mm, Assumption)
   - Lighting: `650_test` "room lights, no lamps" (saved as `<room lights, no lamps>`); `home_450` not recorded, its notes say `lighting: <lighting>`, the command's placeholder
   - Conditions, saved next to each report: mains, battery 100 %, Balanced, available memory 3.36 and 3.65 GiB, 10 Chrome processes
 - Outcome: partly: the program exists in three steps; no detection or jitter result is recorded, and step 3 was not built or run as committed (not verified). M2-PC-8 and M2-PC-9 not started
-- Why / lesson: `markers` reports only on the console, and its run command in `app/markers/README.md` does not save it, so the results were lost with the session. The lighting placeholder was run unchanged although `CLAUDE.md` asks for the lighting before every run: repeat of 2026-12-04 (Replay, "lighting not stated")
+- Why / lesson: `markers` reports only on the console, and its run command in `app/markers/README.md` does not save it to a file. The lighting placeholder was run unchanged although `CLAUDE.md` asks for the lighting before every run: repeat of 2026-12-04 (Replay, "lighting not stated")
 - Next: build the current commit and run it on both recordings, with the console output, picture and CSV saved to files
 
 ## 2026-12-06: camera mount in front of the pen (D-51) [M2, decisions]
