@@ -190,3 +190,24 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: two clean two-camera runs with the window on the new code (`view6`, `view7`); Replay ticked. In the 10-minute run, both cameras stopped after 4–5 minutes, starting warm. With a fan, both ran the full 10 minutes in the same set-up (same ports, code and settings; B started at 77.0 °C, against 79.7 °C in `view8_10min`) and ended at 94 °C. Heat is the most likely cause of the stops (Assumption, well supported; one run with the fan). Not explained: earlier fanless runs ended at up to 99.5 °C without stopping, and A, which reads 3–5 °C hotter, ran longer than B in `view8_10min`. Also changed during the day: the washers, every cable plugged back at both ends, and the port map (B on port 7 at the first three stops, port 6 in `view8_10min`). The window's 2 s updates in `view10_fan` are not explained; capture was unaffected
 - Why / lesson: a camera plugged in loosely came up on another port number at USB 2 speed with no driver, and the program only said "No device is available"; checking that both cameras show as "USB Composite Device" before a run catches it. Fixed output file names let a rerun replace earlier reports without notice (the 14:50 files). Both cameras reach 88–100 °C (FpgaCore) within 3–6 minutes on plastic mounts
 - Next: cooling goes into the demo set-up: HAZ-006 (camera heat) opened; the user asks the mechanical team for a metal camera mount (D-32) and Basler support for the FpgaCore limit; until then, test runs over 3 minutes use the fan. Start two `capture` processes about 5 s apart (Known pitfalls)
+
+## 2026-12-06: Marker detection on still images, steps 1–3 [M2, build]
+- Goal: find the pen's AprilTag 36h11 tags offline in recordings made with `capture --record` (roadmap M2, Marker detection on still images; D-50)
+- Did: `app/markers/`: step 1, a print sheet of the test tags (`0d4314e`); step 2, the tags in every frame of a recording (`7f91352`); step 3, each corner's jitter and a CSV of the corners (`bec907d`). Sheet written to `D:\m2_tests\tags_36h11_ids0-3_20mm.svg` (16:20). Two camera A recordings with `capture --record` (commit `7514271`, `camA_working.pfs`: exposure 20,148 µs, gain 0 dB) in `D:\m2_tests\stills\`: `2026-12-06_camA_650_test` (17:52, 45 frames) and `2026-12-06_camA_home_450` (18:16, 450 frames). The last build of `markers.exe` is `7f91352-dirty`, at 18:19 (`app/markers/build/build_info.h`); `bec907d` was committed at 21:28 and not built after. No wrap-up followed this session; written on 2026-12-07 from the commits and the files on drive D
+- Result:
+  - Recordings: 45 of 45 and 450 of 450 frames received and saved, block IDs complete, pylon counters 0, exit 0; FpgaCore 84.9 → 86.0 °C and 83.5 → 87.7 °C
+  - Markers: no result in any file. Neither folder has a picture or a CSV, and the console output was not saved, so whether every tag was found, any wrong ID and the jitter are not known
+  - Not recorded: whether the sheet was printed and its scale bar and squares measured; the distance and set-up ("650" in the first folder's name may be 650 mm, Assumption)
+  - Lighting: `650_test` "room lights, no lamps" (saved as `<room lights, no lamps>`); `home_450` not recorded, its notes say `lighting: <lighting>`, the command's placeholder
+  - Conditions, saved next to each report: mains, battery 100 %, Balanced, available memory 3.36 and 3.65 GiB, 10 Chrome processes
+- Outcome: partly: the program exists in three steps; no detection or jitter result is recorded, and step 3 was not built or run as committed (not verified). M2-PC-8 and M2-PC-9 not started
+- Why / lesson: `markers` reports only on the console, and its run command in `app/markers/README.md` does not save it, so the results were lost with the session. The lighting placeholder was run unchanged although `CLAUDE.md` asks for the lighting before every run: repeat of 2026-12-04 (Replay, "lighting not stated")
+- Next: build the current commit and run it on both recordings, with the console output, picture and CSV saved to files
+
+## 2026-12-06: camera mount in front of the pen (D-51) [M2, decisions]
+- Goal: record the user's set-up for the demo cameras
+- Did: D-51 added; D-28 and D-31 marked as superseded in their last column; the set-up carried into `docs/project-context.md`, the roadmap's Conditions and Hardware, HAZ-006 (rail → mount) and STATUS. Committed with the 2026-12-07 wrap-up
+- Result: no measurement; the set-up is in D-51
+- Outcome: decided by the user
+- Why / lesson: the cameras now look across at tags that face up (D-27), so they may see them almost edge-on (Assumption); how the tag plates tilt towards the cameras is open
+- Next: ask the mechanical team about the plate tilt and check it with the geometry model. M2-PC-8 still names 650 and 730 mm from D-31; which distances the stills use is for the user to settle

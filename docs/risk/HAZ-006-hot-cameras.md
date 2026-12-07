@@ -30,10 +30,10 @@ These are ideas, not decisions.
 - Do not touch a camera board while it runs or just after; handle the cameras by their mounts.
 - Unplug the cameras when not in use: they heat up while idle (camera A read 65.6 °C before a run).
 - Read the temperature line in every report and log it with the run.
-- The demo camera rail gives each camera metal contact at its corner holes, with a heat-conducting mat, and nothing touching the board's parts (user asks the mechanical team, D-32).
-- A desk fan at the side kept both cameras running for 10 minutes, ending at 94 °C (**Verified**, one run); use it for test runs over 3 minutes until the demo rail is fitted, and consider one at the demo.
+- The demo camera mount (D-51) gives each camera metal contact at its corner holes, with a heat-conducting mat, and nothing touching the board's parts (user asks the mechanical team, D-32).
+- A desk fan at the side kept both cameras running for 10 minutes, ending at 94 °C (**Verified**, one run); use it for test runs over 3 minutes until the demo mount is fitted, and consider one at the demo.
 - Ask Basler support for the FpgaCore limit of the daA3840-45uc (user).
 
 ## Next review
 
-When the demo camera rail is fitted.
+When the demo camera mount is fitted.

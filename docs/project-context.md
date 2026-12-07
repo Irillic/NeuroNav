@@ -22,16 +22,16 @@ The demo pen is the concept in "Physical Design Specification v0.1" with assumed
 
 Operating conditions given by the user on 2026-11-23, updated 2026-12-01:
 
-- Camera to instrument is 60–80 cm (spec v0.1 §5; user, 2026-12-01; earlier "60–70 cm" and "camera to pen tip about 600 mm"). This is the range the rig can be set to, starting with the upper tag level about 650 mm away with the pen upright (D-31).
+- Camera to instrument is 60–80 cm (spec v0.1 §5; user, 2026-12-01; earlier "60–70 cm" and "camera to pen tip about 600 mm"). Measured from the bottom of the camera mount to the pen tip (user, 2026-12-06; D-51, which replaces D-31's 650 mm to the upper tags). The camera-to-tag distance is not set; the best value is found by experiment.
 - The tip stays within a 5 × 5 cm area. The area is not flat: the tip also moves up and down, assumed 0–50 mm (D-28); to be checked on the rig.
-- Both cameras look down from above, side by side, higher than the instrument (user, 2026-12-01).
+- The cameras stand in front of the pen at about tip height and look across at the tip, 200 mm apart (start value) and angled slightly towards it; the angle is found by experiment (user, 2026-12-06; D-51, which replaces "look down from above" of 2026-12-01). The pen's tags face up (D-27), so how their plates tilt towards the cameras is open.
 - The instrument is held freely and normally about vertical, needle down; it can lean in any direction and turn about its shaft; the tip may touch or enter the working surface (spec v0.1 §3, §6).
 
 Given by the user on 2026-11-24:
 
 - Indoor room light. No light may be added at the camera for the proof of concept (user, 2026-11-25). A diffuse, flicker-free lamp over the work area, not on the camera rig, is allowed (D-30).
 - The proof of concept gives live feedback. Its consumers are not decided. Other subsystems will use it in later phases, so leave room for synchronisation.
-- The cameras sit on one rigid mount attached to the working table (spec v0.1 §5; earlier: a lab stand or tripod): an adjustable rail built by the mechanical team (D-31).
+- The cameras sit on one rigid mount attached to the working table (spec v0.1 §5; earlier: a lab stand or tripod): a T-shaped mount built by the mechanical team (D-51; earlier an overhead rail, D-31).
 - The demo pen carries no electronics (D-27). Whether a later pen may, for example LED markers, is a question for the lead.
 
 These are not yet requirements.
@@ -67,7 +67,7 @@ Existing team experience (C++, Python, JavaScript, TypeScript, Angular, Qt, Node
 - A quality system exists. Its procedures and tools are not yet known to this project.
 - GitHub for source code, GitHub Actions for builds.
 - Build artifacts are moved to test machines by USB or SSD, so each build must identify its source.
-- Developers have a Windows laptop and both cameras. The laptop account has no administrator rights, so IT does such installs. The mechanical team builds the demo pen, camera rail, pivot divot and pen clamp before M3 (D-32); no other work from other teams fits the timeline (user, 2026-12-01). Hardware-in-the-loop testing is unconfirmed.
+- Developers have a Windows laptop and both cameras. The laptop account has no administrator rights, so IT does such installs. The mechanical team builds the demo pen, camera mount (D-51), pivot divot and pen clamp before M3 (D-32); no other work from other teams fits the timeline (user, 2026-12-01). Hardware-in-the-loop testing is unconfirmed.
 - Purchases are possible but slow, so order test parts early.
 
 ## Development machines

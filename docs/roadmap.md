@@ -10,7 +10,7 @@ Learning notes are kept locally in the vault `../Foundation/Math Foundation CV/`
 - **When and for whom:** before 10 January 2027, presented to an R&D panel (D-35).
 - **Reported as numbers:** tip error, jitter, latency and dropout, each with the recording and commit.
 - **First working demo (M3):** one camera, marker pose plus tip offset.
-- **Conditions:** the camera rig is set within 60–80 cm of the instrument, starting with the upper tag level about 650 mm from the cameras (D-31); tip within a 5 × 5 cm area that also moves up and down (0–50 mm assumed, D-28); room light plus a flicker-free lamp over the work area, no light at the camera (D-05, D-30) (`docs/project-context.md`).
+- **Conditions:** the camera mount stands in front of the pen, 60–80 cm from the pen tip, cameras 200 mm apart and angled towards the tip (D-51); tip within a 5 × 5 cm area that also moves up and down (0–50 mm assumed, D-28); room light plus a flicker-free lamp over the work area, no light at the camera (D-05, D-30) (`docs/project-context.md`).
 - **Targets:** the user proposes tip accuracy and latency targets with their justification after the first measurements, and the lead approves them before M5 (D-36). Until then, results are reported as numbers without pass or fail.
 - **Not in scope:** formal V&V, product requirements, regulatory documents.
 
@@ -101,7 +101,7 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 - [x] Program 3: live view (Bayer to colour conversion): done 2026-12-03, `app/capture/`; display on its own thread (D-46); M2-PC-6 met with both cameras (log)
 - [x] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step: done 2026-12-04, `app/capture/`; raw file per camera (D-48); both cameras 80 s on drive D, 0 lost (log)
 - [x] Replay: feed a recording through the same code as the live feed: done 2026-12-04, `app/capture/` (`capture --replay`); M2-PC-7 met, replay identical to the saved data (SHA-256) at both paces; two-camera runs with the window on the new code clean, 0 of 8,200 frames lost per camera, twice (log)
-- [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here)
+- [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here). Program in `app/markers/` (D-50), steps 1–3 committed 2026-12-06; no result recorded yet (log 2026-12-06)
 - [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
 ### Experiments
@@ -114,7 +114,7 @@ Not required for M2: the flicker and pen-speed experiments, and the items carrie
 
 ### Hardware
 - [ ] Demo pen as in D-27, built by the mechanical team to the D-32 brief before M3; measured with calipers once built
-- [ ] Camera rail (D-31), pivot divot and pen clamp (D-33), built by the mechanical team before M3
+- [ ] Camera T-mount (D-51; replaces the D-31 rail), pivot divot and pen clamp (D-33), built by the mechanical team before M3
 - [ ] Calibration board: ChArUco, A4, printed and glued to a flat plate by the user; squares measured with calipers (D-33)
 - [ ] Orders (D-39): board materials; Arduino Nano 33 IoT kit; a lamp if the existing one flickers
 - [ ] A cable for the cameras' 6-pin I/O connector: identify it from Basler's documentation and check the I/O ratings in a browser before ordering (D-39)
