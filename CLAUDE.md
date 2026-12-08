@@ -44,6 +44,7 @@ Read these when the task needs them. Do not load them all at once.
 
 - Label claims about hardware, measurements and research as **Verified** (with the source or command output), **Assumption** or **Recommendation**.
 - Read a file before describing what it does. Cite the path and line.
+- Quote or paraphrase a source only from its full sentence as read, never from a search summary or a cut-off excerpt (log 2026-12-07).
 - Say "done" or "passing" only after running the check in this session, and show the command and result. If you could not run it, say "not verified" and why.
 - Report tracking quality as numbers (error, jitter, latency, dropout) with the recording and commit. "Works" is not a result.
 - Timing and camera results count only when measured on the laptop, with its power settings recorded. Label any others.

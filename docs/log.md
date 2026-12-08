@@ -211,3 +211,30 @@ Read this before trying something. Mistakes with hardware, tools and set-up that
 - Outcome: decided by the user
 - Why / lesson: the cameras now look across at tags that face up (D-27), so they may see them almost edge-on (Assumption); how the tag plates tilt towards the cameras is open
 - Next: ask the mechanical team about the plate tilt and check it with the geometry model. M2-PC-8 still names 650 and 730 mm from D-31; which distances the stills use is for the user to settle
+
+## 2026-12-07: progress, architecture and roadmap deck for the lead [M2, docs]
+- Goal: a deck for the lead, possibly shown to upper management, on work done, the demo architecture, decisions and metrics, stereo and markers, competitors, challenges and the roadmap (lead's request). Staged: review, plan, questions, content, build, each approved by the user. Not a roadmap item
+- Did: reviewed the records (roadmap, decisions, log, RN-001 to RN-007, HAZ notes, app READMEs, experiments), both earlier decks and the untracked `docs/architecture/Software-Architecture-and-Technology-Assessment.pdf` (2 Dec, 53 pages). The PDF was read through Word over COM, because the laptop has no PDF tool. Plan approved. The user's answers:
+  - no answer from the lead on RN-007 yet
+  - present the PDF as the product direction: D-53, added
+  - roadmap in target weeks only; a new neutral style
+  - mechanical hardware not delivered
+  - competitors Medtronic, Stryker, Brainlab, HRS, Globus and Augmedics, with NDI as a component reference
+  - no "what changed since the first review" note
+
+  Competitor facts come from vendor pages and two FDA 510(k) summaries (K171651, K190929), whose PDFs were read in full through Word. Content in `docs/presentations/progress-review/content.md`, approved by the user. Deck built over PowerPoint COM by `make_deck.ps1` with `lib.ps1`, `slides_a.ps1` and `slides_b.ps1`; all local (D-09)
+- Result: `docs/presentations/Phase1-progress-architecture-roadmap.pptx`:
+  - 29 slides (27 main + 2 backup), 13.33 × 7.5 in; speaker notes on the 27 main slides
+  - 2 native charts: drive D write speed from `run1_drive_d.csv`, and depth error (calculated)
+  - the script's check found no text overflow or footer collision
+  - all 29 slides exported as images and inspected after the first build; the changed slides inspected again after the fixes
+- Outcome: done; waiting for the user's review before it goes to the lead
+- Why / lesson:
+  - The records disagreed in three places; the deck follows the newer record and flags the older one:
+    - STATUS summarised RN-007 with older criteria than the RN-007 file
+    - the pen visibility result (48° lean, `experiments/demo-pen-geometry/`) assumed cameras above the pen (D-28), which D-51 replaced, so it is not current
+    - the local instrument drawing rev 0.1 (25 Nov) shows a pen that D-27 replaced
+  - First build: one slide's `$steps` overwrote the header list `$STEPS`, because PowerShell names ignore case, so every later header was wrong. There were also COM type casts and an expression parsed as command arguments. The overflow check and the slide images caught them before delivery
+  - A fact box first called an FDA summary's "lower than 3mm" sentence an acceptance criterion, written from a cut-off excerpt. Reading the full sentence showed it states a result. Corrected before the user saw it. Repeat of 2026-11-30 (a description written before the source was read in full); rule added to `CLAUDE.md`, Evidence (user)
+  - Another session changed `docs/environment.md` and `docs/third-party.md` during this one (powerpoint-toolkit plugin, python-pptx). `git status` before editing `docs/decisions.md` showed it
+- Next: the user reviews the deck; run `markers` on the recordings, then rebuild the deck so slides 9 and 20 show the numbers
