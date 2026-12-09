@@ -52,7 +52,7 @@ app\capture\build\capture.exe --serial 40314045 --settings experiments\basler-py
 $LASTEXITCODE
 ```
 
-Recordings stay outside the repository. Drive D takes recordings up to about 69 GiB; longer ones go to the SSD (D-42). One frame is 8.3 MB, so 1,000 frames from one camera are 7.7 GiB.
+Recordings stay outside the repository. Drive D is the only recording disk (D-55) and keeps full speed for about 69 GiB per recording (D-42); there is no SSD. One frame is 8.3 MB, so 1,000 frames from one camera are 7.7 GiB. A recording's `.raw` is deleted once its result is in the log; the other files stay (D-56).
 
 Replay a recording at the pace it was recorded (the default), with the window; Esc stops early:
 
