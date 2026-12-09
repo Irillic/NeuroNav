@@ -50,6 +50,11 @@ constexpr int kDataCells = 6;
 constexpr int kBorderCells = 1;
 constexpr int kSquareCells = kDataCells + 2 * kBorderCells;
 
+// Largest adaptive threshold window, px. OpenCV's default (23 px) missed blurred tags
+// whose cells are wider than the window: at 600 mm with the lens focused at 700 mm
+// (experiments/tag-detection-params/, D-57). Windows tried: 3, 13, ..., 53 px.
+constexpr int kThresholdWindowMax_px = 53;
+
 // Sheet layout in mm: A4 portrait, origin at the page's top-left corner, x to the
 // right, y down. SVG places text by its baseline.
 constexpr double kPageWidth_mm = 210.0;
@@ -580,7 +585,7 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
     std::cout << "\nRecording " << request.rawFile.string() << ": " << frames << " frames from camera "
               << reader.CameraSerial() << ", " << width_px << " x " << height_px << ' ' << pixelFormat << '\n'
               << "Detector: OpenCV ArUco, AprilTag 36h11, corner refinement " << request.refineName
-              << ", other settings OpenCV's defaults\n"
+              << ", threshold windows 3-" << kThresholdWindowMax_px << " px, other settings OpenCV's defaults\n"
               << "Expected IDs: " << IdList(request.ids) << '\n';
     if (pixelFormat != "BayerRG8") {
         throw std::runtime_error(request.rawFile.string() + " is " + pixelFormat + "; markers reads BayerRG8 recordings only");
@@ -592,6 +597,7 @@ int DetectAndReport(const Request& request, const cv::aruco::Dictionary& diction
 
     cv::aruco::DetectorParameters parameters;
     parameters.cornerRefinementMethod = request.refineMethod;
+    parameters.adaptiveThreshWinSizeMax = kThresholdWindowMax_px;
     const cv::aruco::ArucoDetector detector(dictionary, parameters);
 
     std::ofstream csv;
