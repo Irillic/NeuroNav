@@ -17,6 +17,22 @@ The Claude Code setup as it is now, and how to set up a machine. The original fu
 
 Built-in features are used instead of copies: Plan mode, Explore, `/code-review`, `/simplify`, `/security-review`. No MCP servers; `gh` covers GitHub.
 
+## Plugins
+
+Installed in user scope, so they are not shared through git: each machine installs them itself.
+
+| Plugin | Version | License | Source | Purpose | Added |
+|---|---|---|---|---|---|
+| `powerpoint-toolkit@powerpoint-toolkit` | 0.1.0 | MIT, from its `plugin.json` | GitHub `MungoHarvey/powerpoint-toolkit`, added as a marketplace | `/deck`, `/deck-design` and `/deck-baseline` commands; skills and agents for building and checking PowerPoint decks | 2026-12-07, by the user |
+
+- **Install:** `claude plugin marketplace add MungoHarvey/powerpoint-toolkit`, then `claude plugin install powerpoint-toolkit@powerpoint-toolkit --scope user`, in a terminal. The VS Code chat panel does not take `/plugin`; its own `/plugins` opens a plugin manager.
+- **Contents,** read before install on 2026-12-07: instruction files only (3 agents, 3 commands, 5 skills). No hooks, no MCP server, no scripts, and no install or network commands.
+- **Watch for:**
+  - Its slide-render step ends with `$ppt.Quit()`, which closes PowerPoint and any deck open in it.
+  - It says to commit the deck generator, but `docs/presentations/` stays local (D-09).
+  - Libraries it asks for (pptxgenjs, python-pptx, Quarto, LibreOffice) need a `docs/third-party.md` entry before they are installed.
+- **Remove:** `claude plugin uninstall powerpoint-toolkit@powerpoint-toolkit`, then `claude plugin marketplace remove powerpoint-toolkit`.
+
 ## Permissions
 
 `.claude/settings.json` applies on every machine.

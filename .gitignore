@@ -9,6 +9,8 @@ CLAUDE.local.md
 # Kept on the local machine only, never pushed (user, 2026-11-26)
 docs/drawings/
 docs/presentations/
+# The architecture assessment PDF cited by D-53 (user, 2026-12-11)
+docs/architecture/
 
 # Personal learning notes, kept local (user, 2026-11-28; D-13, D-24)
 docs/learning/
@@ -24,7 +26,11 @@ docs/learning/
 # Recordings are stored outside git. Only their manifests are tracked.
 /data/recordings/
 
-# Build output patterns are added with the first code in app/, one block per language.
+# Build output, one block per language.
+# C++ (CMake, Ninja): each module in app/ builds into its own build/ folder
+/app/*/build/
+# and so does each C++ experiment
+/experiments/*/build/
 
 # Operating system files
 .DS_Store

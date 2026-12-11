@@ -4,7 +4,7 @@
 |---|---|
 | State | Open |
 | Date | 2026-11-24 |
-| Related | RN-004 (D10), RN-001 (F9, F10) |
+| Related | RN-004 (D10), RN-001 (F9, F10), log 2026-12-04 |
 
 ## Hazard
 
@@ -22,6 +22,7 @@ The lag equals speed × latency. At 50 mm/s, 100 ms of latency gives 5 mm (RN-00
 - Time spent on exposure, readout, transfer, decoding and processing
 - Dropped or repeated frames. A counter kept on the computer may miss frames dropped by the camera itself (RN-001 F10); the Basler's own frame ID is used to detect them (D-34)
 - Timestamps taken when a frame arrives rather than when it was exposed
+- The display can freeze while tracking continues: in live-view and replay tests on 4 December, a window showed no new frame for 1.3–3.6 s, four times, while every frame was still received and saved (log 2026-12-04). The cause is not found, and the window gave no sign of it
 
 ## Control ideas
 
@@ -31,6 +32,7 @@ These are ideas, not decisions.
 - Send each position across the interface with its exposure time, clock and unit.
 - Detect missing or stale data and show it, rather than repeating the last position.
 - Agree a latency target before claiming live use. The user proposes it and the lead approves it before M5 (D-36).
+- Show on screen how old the displayed frame or position is, so a frozen display is visible; keep the longest gap between shown frames in every run's report (the capture report already gives it)
 
 ## Next review
 

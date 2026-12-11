@@ -10,19 +10,19 @@ Learning notes are kept locally in the vault `../Foundation/Math Foundation CV/`
 - **When and for whom:** before 10 January 2027, presented to an R&D panel (D-35).
 - **Reported as numbers:** tip error, jitter, latency and dropout, each with the recording and commit.
 - **First working demo (M3):** one camera, marker pose plus tip offset.
-- **Conditions:** the camera rig is set within 60–80 cm of the instrument, starting with the upper tag level about 650 mm from the cameras (D-31); tip within a 5 × 5 cm area that also moves up and down (0–50 mm assumed, D-28); room light plus a flicker-free lamp over the work area, no light at the camera (D-05, D-30) (`docs/project-context.md`).
+- **Conditions:** the camera mount stands in front of the pen, 60–80 cm from the pen tip, cameras 200 mm apart and angled towards the tip (D-51); tip within a 5 × 5 cm area that also moves up and down (0–50 mm assumed, D-28); room light plus a flicker-free lamp over the work area, no light at the camera (D-05, D-30) (`docs/project-context.md`).
 - **Targets:** the user proposes tip accuracy and latency targets with their justification after the first measurements, and the lead approves them before M5 (D-36). Until then, results are reported as numbers without pass or fail.
 - **Not in scope:** formal V&V, product requirements, regulatory documents.
 
 ## Progress
 
-**1 of 6 milestones done.** Current: **M2**.
+**2 of 6 milestones done.** Current: **M3**.
 
 | M | Milestone | Target week | Deliverable | Status |
 |---|---|---|---|---|
 | M1 | Both cameras capture stable images | 1 | Each camera at full resolution, saved sequences, 5-minute run | **Done** 2026-11-30 (tag `m1-done`) |
-| M2 | Own capture code, recording and replay, marker found in stills | 2 | C++ capture with live view; recorded sequences from both cameras; marker found in still images | Next |
-| M3 | First demo: live 3D tip from one camera | 3 | Live tip position, jitter measured with the pen held still | |
+| M2 | Own capture code, recording and replay, marker found in stills | 2 | C++ capture with live view; recorded sequences from both cameras; marker found in still images | **Done** 2026-12-11 by the user's decision, M2-PC-11 and open hardware moved to M3 (D-61); tag `m2-done` once merged |
+| M3 | First demo: live 3D tip from one camera | 3 | Live tip position, jitter measured with the pen held still | Next; pass criteria not set yet |
 | M4 | Stereo and synchronisation | 4 | Tip from both cameras, compared with the one-camera result | |
 | M5 | Tracking and numbers | 5 | Continuous tracking with error, jitter, latency and dropout | |
 | M6 | Robust final demo and short report | 6 | The final demo and a short results report | |
@@ -64,34 +64,63 @@ Learn 2 to 4 carry over to M2.
 
 ---
 
-## M2: Own capture code, recording and replay, marker found in stills
+## M2: Own capture code, recording and replay, marker found in stills (done)
 
 Deliverable: a C++ program that grabs from the Basler cameras and shows them live; sequences from both cameras saved with camera timestamp and frame number and replayed through the same code; the pen's marker found in still images.
 
+### Pass criteria (D-41)
+
+Set by the user on 2026-12-02. Each result is reported against them with its recording and commit.
+
+M2 is done when:
+- the Build items are done, except "Measures defined";
+- the experiments "Both cameras at once", "Frame numbers from the camera" and "Tag detection and corner jitter" are answered;
+- the Hardware items are done: an order counts once it is placed, and the lamp is not part of M2 (it moves with the flicker experiment);
+- M2-PC-1 to M2-PC-11 are met.
+
+Closed on 2026-12-11 by D-61: M2-PC-11 and the Hardware items not done (the demo pen, the calibration board, the D-39 orders, the I/O cable, camera A's IR-cut check) moved to M3 unchanged.
+
+Not required for M2: the flicker and pen-speed experiments, and the items carried over from M1.
+
+| # | Criterion | Decided |
+|---|---|---|
+| M2-PC-1 | Capture settings | 3840 × 2160, BayerRG8, 45 fps, throughput limit Off, auto exposure, gain and white balance Off; each camera with its own `.pfs` (as M1 PC-1) |
+| M2-PC-2 | Frame rate | Average within ±1 % of the set rate, per camera, live and while saving (44.55–45.45 fps at 45 fps) |
+| M2-PC-3 | Both cameras, live only | 3 minutes at 45 fps; 0 dropped frames, 0 errors |
+| M2-PC-4 | Both cameras, saving | 80 s at 45 fps to drive D (D-55; no SSD); 0 dropped frames, 0 errors (3,600 frames per camera, 55.6 GiB) |
+| M2-PC-5 | Fallbacks if frames drop | In this order: another USB controller for a camera or the SSD; a lower frame rate, not below 30 fps; faster hardware (D-43). No smaller image region; never save fewer frames than are captured |
+| M2-PC-6 | Live view | At least 30 fps displayed; capture still keeps every frame |
+| M2-PC-7 | Replay | Both modes: recorded pace and as fast as possible. Identical: every pixel and every D-34 field (camera timestamp, frame ID, arrival time) matches the saved data, all frames in order |
+| M2-PC-8 | Markers in stills | Printed AprilTag 36h11, 20 mm (D-27); at 600 mm and 800 mm, lens front to tag sheet (D-54, D-50); 2 exposure and gain settings, 20,148 µs with 0 dB and 5,000 µs with 12 dB, at F1.6 focused at 700 mm (D-54; camera B at its fixed aperture, F1.8, D-58); 4 stills per setting at each distance (16 per camera); both cameras, each passing on its own. Pass: every tag found with the right ID, 0 wrong IDs |
+| M2-PC-9 | Corner jitter | 450 frames (10 s at 45 fps) per measurement; standard deviation in pixels for each corner, and the largest across all corners. Numbers only, no limit |
+| M2-PC-10 | Conditions and repeats | As M1 PC-8: laptop on mains, power plan recorded, no heavy programs running; 1 run per test (2 if the first fails). Also recorded: lighting, free memory, which USB port is on which controller |
+| M2-PC-11 | Hardware measured | The built pen (tag corners, tip) and the board squares are measured with calipers; the values are recorded and used. No tolerance against the design. Moved to M3 (D-61) |
+
 ### Build
 - [x] OpenCV: 5.1.0, the official pre-built package, unpacked in the user's profile without administrator rights; recorded in `docs/third-party.md` (2026-12-01)
-- [ ] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26)
-- [ ] Program 2: grab frames; print size, camera timestamp, frame number and frame rate
-- [ ] Program 3: live view (Bayer to colour conversion)
-- [ ] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step
-- [ ] Replay: feed a recording through the same code as the live feed
-- [ ] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here)
+- [x] Program 1: list the connected cameras (first CMake build; `pylon_DIR` must point at `Development/CMake/pylon`, see log 2026-11-26): done 2026-12-02, `app/capture/`
+- [x] Program 2: grab frames; print size, camera timestamp, frame number and frame rate: done 2026-12-03, `app/capture/`
+- [x] Program 3: live view (Bayer to colour conversion): done 2026-12-03, `app/capture/`; display on its own thread (D-46); M2-PC-6 met with both cameras (log)
+- [x] Recording: save frames losslessly with the D-34 fields (camera timestamp, frame ID, arrival time), the camera settings and the lighting; the file format is chosen at this step: done 2026-12-04, `app/capture/`; raw file per camera (D-48); both cameras 80 s on drive D, 0 lost (log)
+- [x] Replay: feed a recording through the same code as the live feed: done 2026-12-04, `app/capture/` (`capture --replay`); M2-PC-7 met, replay identical to the saved data (SHA-256) at both paces; two-camera runs with the window on the new code clean, 0 of 8,200 frames lost per camera, twice (log)
+- [x] Marker detection on still images: AprilTag 36h11 with OpenCV's ArUco detector, on printed test tags (tag IDs chosen here). Program in `app/markers/` (D-50), steps 1–3 committed 2026-12-06; threshold windows up to 53 px (D-57, `bb5c5b5`). Done 2026-12-11: M2-PC-8 met on both cameras with the 20 mm sheet, 32 of 32 stills, and M2-PC-9 measured (D-60, log)
 - [ ] Measures defined: static tip error, jitter, latency and dropout, with conditions and number of repeats (D-36; Claude drafts, the user approves)
 
 ### Experiments
-- [ ] Both cameras at once, as in D-40: map ports to USB controllers; both cameras at 45 fps for 5 minutes; again while saving to the USB SSD; fallbacks in D-40's order
-- [ ] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34)
+- [x] Both cameras at once, as in D-43 and D-55: map ports to USB controllers; both cameras at 45 fps for 3 minutes, live only; then 80 s while saving to drive D (no SSD, D-55); fallbacks in D-43's order. Ports mapped and live part done 2026-12-03: 0 of 8,200 frames lost per camera over 182 s together, one controller (log); saving rehearsal on drive D done 2026-12-04: 3,600 of 3,600 frames saved per camera over 80 s together (log); M2-PC-4 met 2026-12-10: 3,870 of 3,870 frames saved per camera over 81 s together, 0 errors (log)
+- [x] Drive D write test (2026-12-02): over 3 GB/s for about 69 GiB, then 76–103 MB/s; too slow for the 3-minute saving run (`experiments/recording-disk-write/`, D-42)
+- [x] Frame numbers from the camera (FrameID and Timestamp chunks, off by default) to prove no frame is lost (D-34): answered 2026-12-03, chunks not needed; the block ID and frame timestamp suffice (D-44)
 - [ ] Flicker: look for stripes at about 5 ms exposure under the room lights and the lamp (D-30)
 - [ ] Pen speed: natural movement, from smear length × mm per pixel ÷ exposure (working figure 50 mm/s until measured)
-- [ ] Tag detection and corner jitter at the fixed F1.6 aperture with 4–6 px of focus blur, at two or three exposure and gain settings (D-28, D-30)
+- [x] Tag detection and corner jitter at the fixed F1.6 aperture with 4–6 px of focus blur, at two or three exposure and gain settings (D-28, D-30): answered 2026-12-11 for the M2 conditions: with threshold windows up to 53 px every tag is found in every still at 600 and 800 mm on both cameras, 0 wrong IDs; corner jitter 0.16–2.63 px (median per run) depending on camera, distance and setting (`experiments/tag-detection-params/`, D-57, D-60, log)
 
 ### Hardware
-- [ ] Demo pen as in D-27, built by the mechanical team to the D-32 brief before M3; measured with calipers once built
-- [ ] Camera rail (D-31), pivot divot and pen clamp (D-33), built by the mechanical team before M3
-- [ ] Calibration board: ChArUco, A4, printed and glued to a flat plate by the user; squares measured with calipers (D-33)
-- [ ] Orders (D-39): board materials; Arduino Nano 33 IoT kit; a lamp if the existing one flickers
-- [ ] A cable for the cameras' 6-pin I/O connector: identify it from Basler's documentation and check the I/O ratings in a browser before ordering (D-39)
-- [ ] Check whether the two Evetar lenses have an infrared-cut filter
+- [ ] Demo pen as in D-27, built by the mechanical team to the D-32 brief before M3; measured with calipers once built. Moved to M3 (D-61): tags not attached yet, CAD coordinates due on Monday (user, 2026-12-11)
+- [x] Camera T-mount (D-51; replaces the D-31 rail), pivot divot and pen clamp (D-33), built by the mechanical team before M3: delivered by 2026-12-08 (user)
+- [ ] Calibration board: ChArUco, A4, printed and glued to a flat plate by the user; squares measured with calipers (D-33). Printed 2026-12-11 from an A4 PDF on the inkjet: 4 squares 100 mm across and down at three places each (user, to the mm); not yet glued (layout and print: D-62). Moved to M3 (D-61)
+- [ ] Orders (D-39): board materials; Arduino Nano 33 IoT kit; a lamp if the existing one flickers. Moved to M3 (D-61)
+- [ ] A cable for the cameras' 6-pin I/O connector: identify it from Basler's documentation and check the I/O ratings in a browser before ordering (D-39). Moved to M3 (D-61)
+- [ ] Check whether camera A's Evetar lens has an infrared-cut filter (camera B's 16 mm lens is IR-cut, D-58). Moved to M3 (D-61)
 
 ### Carried over from M1 (optional)
 - [ ] Camera A: white balance under the current lighting, saved over `camA_working.pfs`
@@ -100,34 +129,34 @@ Deliverable: a C++ program that grabs from the Basler cameras and shows them liv
 - [ ] For the record: what serial 40557021 is; Device Transport Layer counters; the 15 extra buffers at Stop
 
 ### Learn 2. Digital images (vault: `Digital Image Foundation/`)
-- [ ] Image representation; pixels and pixel coordinates; resolution and dimensions
-- [ ] Channels; grayscale, RGB, BGR, HSV; colour spaces
-- [ ] Intensity; bit depth; data types
-- [ ] Histograms; dynamic range; contrast and brightness
+- [x] Image representation; pixels and pixel coordinates; resolution and dimensions
+- [x] Channels; grayscale, RGB, BGR, HSV; colour spaces
+- [x] Intensity; bit depth; data types
+- [x] Histograms; dynamic range; contrast and brightness
 - [ ] Interpolation; resizing, cropping, rotation, scaling, translation
 - [ ] File formats; lossless and lossy compression; raw formats
 - [ ] Bayer pattern and demosaicing
 - [ ] Pixel formats: Mono8, Mono12, BayerRG8, RGB8, BGR8
 
 ### Learn 3. Camera hardware (vault: `Camera-Hardware-Foundation/`)
-- [ ] Camera architecture; CMOS and CCD
-- [ ] Sensor resolution, pixel size, aspect ratio, readout
-- [ ] Global and rolling shutter (the daA3840-45uc is rolling shutter)
-- [ ] Exposure time, gain, frame rate and frame interval
-- [ ] Sensitivity, signal-to-noise ratio, dynamic range
+- [x] Camera architecture; CMOS and CCD
+- [x] Sensor resolution, pixel size, aspect ratio, readout
+- [x] Global and rolling shutter (the daA3840-45uc is rolling shutter)
+- [x] Exposure time, gain, frame rate and frame interval
+- [x] Sensitivity, signal-to-noise ratio, dynamic range
 - [ ] Lens: focal length, f-number, aperture, field of view, depth of field, focus distance
 - [ ] Lens distortion; mounts; lens and sensor compatibility; working distance
 - [ ] Lighting: ambient light, reflections and glare, motion blur
 
 ### Learn 4. Basler ecosystem (vault: `Basler-Camera-Ecosystem/`)
-- [ ] Model and interface identification; USB3 Vision and GigE Vision
-- [ ] Power, pinouts and connectors
-- [ ] pylon installation, pylon Viewer, pylon SDK
-- [ ] GenICam and GenTL
-- [ ] Discovery, configuration, acquisition
-- [ ] Exposure, gain, pixel format and frame rate settings
-- [ ] Free-run, software trigger, hardware trigger
-- [ ] Buffers, frame timestamps, acquisition statistics
+- [x] Model and interface identification; USB3 Vision and GigE Vision
+- [x] Power, pinouts and connectors
+- [x] pylon installation, pylon Viewer, pylon SDK
+- [x] GenICam and GenTL
+- [x] Discovery, configuration, acquisition
+- [x] Exposure, gain, pixel format and frame rate settings
+- [x] Free-run, software trigger, hardware trigger
+- [x] Buffers, frame timestamps, acquisition statistics
 
 ### Learn 5. OpenCV basics
 - [ ] OpenCV structure and installation; using it from C++
@@ -139,10 +168,10 @@ Deliverable: a C++ program that grabs from the Basler cameras and shows them liv
 - [ ] Debugging: inspecting images and values
 
 ### Learn 6. Recording and replay
-- [ ] Save frames losslessly with camera timestamp and frame number
-- [ ] Record pairs from both cameras with their timestamps
-- [ ] Note settings with each recording: exposure, gain, pixel format, power settings
-- [ ] Replay a recording through the same code as the live feed
+- [x] Save frames losslessly with camera timestamp and frame number
+- [x] Record pairs from both cameras with their timestamps
+- [x] Note settings with each recording: exposure, gain, pixel format, power settings
+- [x] Replay a recording through the same code as the live feed
 
 ### Learn 7. Filtering and enhancement (short)
 - [ ] Image noise; Gaussian, median and box filtering
@@ -172,8 +201,15 @@ Deliverable: a C++ program that grabs from the Basler cameras and shows them liv
 
 Deliverable: live 3D tip position from one camera, with jitter measured on the pen held still.
 
+### Moved from M2 (D-61): done before M3's calibration and pen work
+- [ ] M2-PC-11, unchanged: the built pen (tag corners, tip) and the board squares are measured with calipers; the values are recorded and used. No tolerance against the design
+- [ ] Calibration board glued to a flat plate; squares measured across and down to 0.01 mm, and flatness checked, after gluing (D-33, D-62)
+- [ ] Orders (D-39): board materials; Arduino Nano 33 IoT kit; a lamp if the existing one flickers
+- [ ] A cable for the cameras' 6-pin I/O connector: identify it from Basler's documentation and check the I/O ratings in a browser before ordering (D-39)
+- [ ] Check whether camera A's Evetar lens has an infrared-cut filter (camera B's 16 mm lens is IR-cut, D-58)
+
 ### Build
-- [ ] Single-camera calibration with the ChArUco board (D-33), stored with camera serial, lens and date
+- [ ] Single-camera calibration with the ChArUco board (D-33, D-62), stored with camera serial, lens and date
 - [ ] Live marker detection and pose (PnP) on the demo pen; one camera must see both tag levels
 - [ ] Pivot calibration of the tip offset
 - [ ] Live tip position with unit, frame and clock stated; visible state when the pen is lost
@@ -186,7 +222,7 @@ Deliverable: live 3D tip position from one camera, with jitter measured on the p
 - [ ] Pen travel up and down on the rig (0–50 mm assumed, D-28)
 
 ### Hardware
-- [ ] Demo pen built and measured (M2, D-27, D-32)
+- [ ] Demo pen built and measured (M2, D-27, D-32; moved from M2 by D-61; CAD coordinates due on Monday, tags to be attached)
 - [ ] Pivot divot and pen clamp from the mechanical team (D-33)
 
 ### Learn 11. Camera geometry
@@ -325,7 +361,7 @@ Deliverable: continuous tracking with error, jitter, latency and dropout reporte
 Deliverable: the final demo and a short results report.
 
 ### Build
-- [ ] Capture, processing and display on separate threads with a bounded queue
+- [ ] Capture, processing and display on separate threads with a bounded queue (display thread since M2, D-46)
 - [ ] Occlusion, lost tracking and camera disconnect shown to the user, never hidden
 - [ ] Live view of both cameras with marker, tip and axes overlays and tracking status
 - [ ] Long run with frame rate, latency, jitter, dropped frames, CPU and memory recorded
@@ -376,7 +412,6 @@ Deliverable: the final demo and a short results report.
 | Ground truth for tip accuracy (RN-002). Deferred to M5. No other team can help within the timeline; software checks show precision only; a printed-board distance test and a self-made divot bar measured with calipers are the low-cost options | M5, M6 | User, at M5 |
 | How far the tip moves up and down: 0–50 mm assumed (D-28) | M3, M4 | User, on the rig |
 | Camera frame IDs and timestamps on Windows (D-34) | M2, M4 | Check by experiment |
-| USB SSD for recordings: model, capacity, connection | M2 | User |
 | Recovery numbers (spec v0.1 §9) and display layout (spec v0.1 §7) | M6 | User, at M6 |
 | Demo working surface, and whether the needle enters it (D-33) | M6 | User, at M6 |
 | May a later pen carry electronics? The demo pen has none (D-27). Deferred to the product phase | Product | Lead |

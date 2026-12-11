@@ -13,7 +13,7 @@ Background and constraints. Update it when a fact changes. Decisions belong in `
 | Item | State |
 |---|---|
 | Cameras | Two Basler daA3840-45uc (Sony IMX334, USB 3.0, board level, colour, rolling shutter; RN-004): camera A serial 40314045, camera B serial 40556966 (user, 2026-11-28 and 2026-11-30). The demo uses both (D-18). Also in hand: an Arducam B0576 (Sony IMX662, USB 2.0, UVC; RN-001), whose 650 nm infrared filter is part of its M12 lens (user, 2026-11-23). The Arducam comparison in RN-004 is not continued for the demo; the Arducam is a spare (D-37). The Baslers have lens holders and no filter. Colour for now; mono may follow |
-| Lenses in hand | The Arducam's stock 3.9 mm lens, and one M12 "12mm 1/2" IR Mega Lens" (user, 2026-11-24). Camera A uses an Evetar M12B1216W, 12 mm, F1.6 (user, 2026-11-28; `experiments/basler-pylon-live/Week_1_Progress.md`). Both cameras have the same configuration, a 12 mm lens with a fixed aperture (user, 2026-12-01); camera B's lens is the same Evetar M12B1216W (user, 2026-12-01) |
+| Lenses in hand | The Arducam's stock 3.9 mm lens, and one M12 "12mm 1/2" IR Mega Lens" (user, 2026-11-24; whether this is camera B's lens is not known). Camera A uses an Evetar M12B1216W, 12 mm, F1.6 (user, 2026-11-28; `experiments/basler-pylon-live/Week_1_Progress.md`). Camera B uses Basler's lens 2000035184: "Evetar S-mount lens with a fixed focal length of 16 mm and a fixed F-stop of F1.8. With IR-cut filter" (Mouser's listing, screenshot from the user, 2026-12-11); about 15 mm by the tag sizes, and about F1.9 from an 8.13 mm caliper reading of the entrance pupil (user, 2026-12-09 and 2026-12-10; D-58). The listing gives no image format or closest focus distance. It was recorded on 2026-12-01 as the same Evetar; since when camera B has had the 16 mm lens is not known. The two cameras have different lenses (D-58, replacing D-28's same lens on both) |
 | Platform | The Windows 11 laptop only; Ubuntu is out of scope (user, 2026-11-28). The lead agreed for the proof-of-concept software. The platform for later product work is not confirmed with the lead |
 
 Keep the camera behind a sensor-input interface so that changing it stays contained.
@@ -22,16 +22,16 @@ The demo pen is the concept in "Physical Design Specification v0.1" with assumed
 
 Operating conditions given by the user on 2026-11-23, updated 2026-12-01:
 
-- Camera to instrument is 60–80 cm (spec v0.1 §5; user, 2026-12-01; earlier "60–70 cm" and "camera to pen tip about 600 mm"). This is the range the rig can be set to, starting with the upper tag level about 650 mm away with the pen upright (D-31).
+- Camera to instrument is 60–80 cm (spec v0.1 §5; user, 2026-12-01; earlier "60–70 cm" and "camera to pen tip about 600 mm"). Measured from the bottom of the camera mount to the pen tip (user, 2026-12-06; D-51, which replaces D-31's 650 mm to the upper tags). The camera-to-tag distance is not set; the best value is found by experiment.
 - The tip stays within a 5 × 5 cm area. The area is not flat: the tip also moves up and down, assumed 0–50 mm (D-28); to be checked on the rig.
-- Both cameras look down from above, side by side, higher than the instrument (user, 2026-12-01).
+- The cameras stand in front of the pen at about tip height and look across at the tip, 200 mm apart (start value) and angled slightly towards it; the angle is found by experiment (user, 2026-12-06; D-51, which replaces "look down from above" of 2026-12-01). The pen's tags face up (D-27), so how their plates tilt towards the cameras is open.
 - The instrument is held freely and normally about vertical, needle down; it can lean in any direction and turn about its shaft; the tip may touch or enter the working surface (spec v0.1 §3, §6).
 
 Given by the user on 2026-11-24:
 
 - Indoor room light. No light may be added at the camera for the proof of concept (user, 2026-11-25). A diffuse, flicker-free lamp over the work area, not on the camera rig, is allowed (D-30).
 - The proof of concept gives live feedback. Its consumers are not decided. Other subsystems will use it in later phases, so leave room for synchronisation.
-- The cameras sit on one rigid mount attached to the working table (spec v0.1 §5; earlier: a lab stand or tripod): an adjustable rail built by the mechanical team (D-31).
+- The cameras sit on one rigid mount attached to the working table (spec v0.1 §5; earlier: a lab stand or tripod): a T-shaped mount built by the mechanical team (D-51; earlier an overhead rail, D-31).
 - The demo pen carries no electronics (D-27). Whether a later pen may, for example LED markers, is a question for the lead.
 
 These are not yet requirements.
@@ -67,7 +67,7 @@ Existing team experience (C++, Python, JavaScript, TypeScript, Angular, Qt, Node
 - A quality system exists. Its procedures and tools are not yet known to this project.
 - GitHub for source code, GitHub Actions for builds.
 - Build artifacts are moved to test machines by USB or SSD, so each build must identify its source.
-- Developers have a Windows laptop and both cameras. The laptop account has no administrator rights, so IT does such installs. The mechanical team builds the demo pen, camera rail, pivot divot and pen clamp before M3 (D-32); no other work from other teams fits the timeline (user, 2026-12-01). Hardware-in-the-loop testing is unconfirmed.
+- Developers have a Windows laptop and both cameras. The laptop account has no administrator rights, so IT does such installs. The mechanical team builds the demo pen, camera mount (D-51), pivot divot and pen clamp before M3 (D-32); no other work from other teams fits the timeline (user, 2026-12-01). Hardware-in-the-loop testing is unconfirmed.
 - Purchases are possible but slow, so order test parts early.
 
 ## Development machines
