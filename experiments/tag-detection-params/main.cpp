@@ -1,6 +1,7 @@
 // tag_params: experiment for roadmap M2, "Tag detection and corner jitter" (D-28,
 // D-30, D-54). Question: does another ArUco detector setting find the blurred tags
-// that markers (OpenCV defaults) misses at 600 mm? Reads capture's .raw recordings
+// that markers missed at 600 mm with OpenCV's defaults (before D-57; markers now uses
+// threshold windows up to 53 px)? Reads capture's .raw recordings
 // offline and runs every setting below on every frame. Throw-away code: README.md.
 //
 // Positions: corners in px in the camera's image, OpenCV's convention, as markers.
@@ -34,7 +35,7 @@ struct Setting {
     double cellMargin;   // perspectiveRemoveIgnoredMarginPerCell: share of each cell's edge ignored when reading it (default 0.13)
 };
 
-// The first setting is OpenCV's default, as markers runs it; the others change one thing, then both.
+// The first setting is OpenCV's default, as markers ran it before D-57; the others change one thing, then both.
 const std::vector<Setting> kSettings = {
     {"default: window 3-23 px, cell margin 0.13", 23, 0.13},
     {"window 3-53 px", 53, 0.13},
