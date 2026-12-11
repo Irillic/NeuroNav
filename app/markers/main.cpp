@@ -232,9 +232,6 @@ Request ParseArguments(int argc, char* argv[], int tagCount)
     if (!request.csvFile.empty()) {
         CheckNewOutput(request.csvFile, "--csv", ".csv");
     }
-    if (!request.pictureFile.empty() && request.pictureFile == request.csvFile) {
-        throw UsageError("--picture and --csv need different files");
-    }
     return request;
 }
 

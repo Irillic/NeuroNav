@@ -802,7 +802,11 @@ int GrabAndReport(Pylon::CTlFactory& factory, const Request& request)
 
     Pylon::CFeaturePersistence::Load(request.settingsFile.c_str(), &camera.GetNodeMap(), true);
     std::cout << "Settings loaded and validated from " << request.settingsFile << '\n';
-    PrintSettings(std::cout, camera);
+    // Read once, now that the camera answers: the recording's notes reuse this text after the grab,
+    // when a camera stopped by an error may no longer answer and the notes would otherwise be lost.
+    std::ostringstream settingsText;
+    PrintSettings(settingsText, camera);
+    std::cout << settingsText.str();
 
     const std::string pixelFormat = camera.PixelFormat.ToString().c_str();
     if (request.view && pixelFormat != "BayerRG8") {
@@ -904,7 +908,7 @@ int GrabAndReport(Pylon::CTlFactory& factory, const Request& request)
                 << "started: " << started << '\n'
                 << "frames: " << request.serial << ".raw, recording format version " << recording::kFormatVersion
                 << " (layout in app/capture/README.md)\n\n";
-        PrintSettings(heading, camera);
+        heading << settingsText.str();
         WriteNotes(files.notes, heading.str(), users.records, summary);
     }
 
