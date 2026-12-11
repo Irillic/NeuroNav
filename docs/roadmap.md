@@ -16,13 +16,13 @@ Learning notes are kept locally in the vault `../Foundation/Math Foundation CV/`
 
 ## Progress
 
-**1 of 6 milestones done.** Current: **M2**.
+**2 of 6 milestones done.** Current: **M3**.
 
 | M | Milestone | Target week | Deliverable | Status |
 |---|---|---|---|---|
 | M1 | Both cameras capture stable images | 1 | Each camera at full resolution, saved sequences, 5-minute run | **Done** 2026-11-30 (tag `m1-done`) |
-| M2 | Own capture code, recording and replay, marker found in stills | 2 | C++ capture with live view; recorded sequences from both cameras; marker found in still images | Next |
-| M3 | First demo: live 3D tip from one camera | 3 | Live tip position, jitter measured with the pen held still | |
+| M2 | Own capture code, recording and replay, marker found in stills | 2 | C++ capture with live view; recorded sequences from both cameras; marker found in still images | **Done** 2026-12-11 by the user's decision, M2-PC-11 and open hardware moved to M3 (D-61); tag `m2-done` once merged |
+| M3 | First demo: live 3D tip from one camera | 3 | Live tip position, jitter measured with the pen held still | Next; pass criteria not set yet |
 | M4 | Stereo and synchronisation | 4 | Tip from both cameras, compared with the one-camera result | |
 | M5 | Tracking and numbers | 5 | Continuous tracking with error, jitter, latency and dropout | |
 | M6 | Robust final demo and short report | 6 | The final demo and a short results report | |
@@ -64,7 +64,7 @@ Learn 2 to 4 carry over to M2.
 
 ---
 
-## M2: Own capture code, recording and replay, marker found in stills
+## M2: Own capture code, recording and replay, marker found in stills (done)
 
 Deliverable: a C++ program that grabs from the Basler cameras and shows them live; sequences from both cameras saved with camera timestamp and frame number and replayed through the same code; the pen's marker found in still images.
 

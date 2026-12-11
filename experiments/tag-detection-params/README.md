@@ -74,6 +74,8 @@ For the M2 conditions (D-54: F1.6, focused at 700 mm, 600 and 800 mm, 20 ms / 0 
 - `2026-12-09_camB_600mm_1711` (made after the change; 600 mm by tape and tag size, sheet moved between stills, T-mount): all 1,260 frames passed (8 stills of 45 frames and 2 jitter runs of 450, both settings), 0 wrong IDs.
 - `2026-12-08_camB_600mm_1731` (made before the change, analysed after it): 20 ms / 0 dB stills 45 of 45 each; 5 ms / 12 dB stills 0, 11, 45 and 45 of 45, the two failing ones with tags of 275–292 px (sheet about 500–530 mm from the lens, nearer than D-54's 600 mm); jitter runs 450 and 343 of 450, the misses from frame 289 on while the picture drifted. 0 wrong IDs.
 
+The M2-PC-8 runs of 2026-12-11 with the 20 mm sheet (D-60) are a further independent check: `markers` at `bb5c5b5` found every tag in all 32 stills on both cameras at 600 and 800 mm, 0 wrong IDs; the only miss, in a run not counted, was a tag cut off by the picture's edge (log 2026-12-11).
+
 The tag size for `2026-12-08_camB_600mm_1706` (Run 2, first row) is 229 px: about 650 mm against 245 px at a taped 600 mm and 186 px at 800 mm (Assumption: size inversely proportional to distance), nearer than the "about 670 mm" written above.
 
 Log: `docs/log.md`, 2026-12-09 "tag detection settings for blurred tags (D-57)".

@@ -1,37 +1,39 @@
 # Status
 
-Updated 2026-12-08. A snapshot of now, rewritten at the end of every session with `/wrap-up`. History is in `docs/log.md`, the plan in `docs/roadmap.md`, decisions in `docs/decisions.md`.
+Updated 2026-12-11. A snapshot of now, rewritten at the end of every session with `/wrap-up`. History is in `docs/log.md`, the plan in `docs/roadmap.md`, decisions in `docs/decisions.md`.
 
-**Milestone:** M2, own capture code, recording and replay, marker found in stills. 1 of 6 milestones done (M1, tag `m1-done`). Work is on `milestone/m2-capture-recording`, not pushed yet.
+**Milestone:** M3, first demo: live 3D tip from one camera; its pass criteria are not set yet. 2 of 6 milestones done: M1 (tag `m1-done`) and M2, closed on 2026-12-11 with M2-PC-11 and the open hardware moved to M3 (D-61). M2's work is committed on `milestone/m2-capture-recording`, not pushed or merged yet; tag `m2-done` after the merge.
 
 **Final demo:** before 10 January 2027, for an R&D panel (D-35). The lead has not yet said whether the date moves (RN-007).
 
 ## Now
 
-- **Learning:** Digital images, camera hardware and Basler ecosystem (roadmap M2, Learn 2–4)
-- **Researching:** RN-007, stereo-camera kits in place of the Baslers (draft, the lead's request): the Baslers meet all four criteria (uncompressed rate, timestamp and frame number, calibration, trigger); the in-budget IMX219-83 kit meets three; two OV9281 cameras meet all four on paper at about twice the budget; no answer from the lead yet. RN-006, latency kit and camera I/O parts (draft, D-39). A note on the source of the "under 2 mm" figure is planned before M6 (D-36)
-- **Building:** marker detection on still images (roadmap M2 Build; M2-PC-8, M2-PC-9; D-50). `app/markers/` writes the print sheet, finds the tags in every frame of a recording and gives each corner's jitter. Built on the laptop only up to step 2 (`7f91352-dirty`); no detection result recorded yet (log 2026-12-06)
-  - The camera mount moves in front of the pen at about tip height (D-51); how the pen's tag plates tilt towards the cameras is open. The pen visibility model (48° lean) assumed cameras above the pen, so it needs re-running (log 2026-12-07)
-  - The cameras run hot: use the fan for runs over 3 minutes; start two `capture` processes about 5 s apart (HAZ-006, Known pitfalls)
-- **Reporting (lead's request, not a roadmap item):** progress, architecture and roadmap deck, `docs/presentations/Phase1-progress-architecture-roadmap.pptx`, 29 slides, local only (D-09). Content and build scripts in `docs/presentations/progress-review/`. Waiting for the user's review (log 2026-12-07)
+- **Learning:** Digital images, camera hardware and Basler ecosystem (roadmap M2, Learn 2–4; lens, lighting, Bayer and pixel formats still open)
+- **Researching:** RN-007, stereo-camera kits in place of the Baslers (draft, committed; no answer from the lead). RN-006, latency kit and camera I/O parts (draft, committed; D-39). A note on the source of the "under 2 mm" figure is planned before M6 (D-36)
+- **Building:** M3 starts with the items moved from M2 (roadmap M3, "Moved from M2", D-61): M2-PC-11 (pen tag corners and tip, board squares measured with calipers and used); the board glued and measured to 0.01 mm after gluing (D-62); the D-39 orders; the I/O cable; camera A's IR-cut check
+  - Lenses: camera A Evetar 12 mm at F1.6, camera B Evetar 16 mm fixed F1.8 (D-58); both focused near 700 mm by the three-distance focus check (log 2026-12-10 to 2026-12-11). Camera B's picture is blurry near its bottom edge (Assumption: lens; checked in the M3 calibration)
+  - Run scripts in `experiments/m2-test-runs/`: a live picture before each recording and `markers` straight after it
+  - The cameras run hot: the fan for runs over 3 minutes and while the live picture is used (camera B 95.7 °C without it); start two `capture` processes about 5 s apart (HAZ-006, Known pitfalls)
+  - Code review findings left for M3: Esc-stopped runs end with "exit code 0", per-camera free-space check, "-dirty" mark only for `app/`, `drive_write_test.py` overwrites its CSV (log 2026-12-11)
+- **Reporting (lead's request, not a roadmap item):** progress deck, `docs/presentations/Phase1-progress-architecture-roadmap.pptx`, 29 slides, local only (D-09); waiting for the user's review. It does not yet show the M2 results or the two lenses (log 2026-12-07)
 
 ## Next session
 
-1. Build `markers` at the current commit and run it on the two recordings in `D:\m2_tests\stills\` (2026-12-06), saving the console output, picture and CSV to files; then rebuild the deck so slides 9 and 20 show the numbers (`make_deck.ps1`)
-2. Settle the distances for the M2-PC-8 stills (user's decision): the criterion names 650 and 730 mm from D-31, which D-51 replaced. Then camera A's lens back to F1.6, focus at that distance, and the stills (M2-PC-8, M2-PC-9)
-3. Draft "Measures defined" for the user to approve (roadmap M2 Build; D-36)
+1. Push `milestone/m2-capture-recording`, open the pull request, merge it, tag `m2-done` (commands shown first; no `gh`, Known pitfalls)
+2. M3 pass criteria (the user sets them); the pen's tag-corner and tip coordinates from the CAD (due Monday) and a caliper measuring sheet for the pen (M2-PC-11, now in M3)
+3. Update the deck with the M2 numbers and the two lenses (`make_deck.ps1`); draft "Measures defined" for the user to approve (D-36)
 
 ## Blockers
 
-- **Demo hardware from the mechanical team** before M3 (D-32): pen, T-mount, divot and clamp were due about 7 December and are not delivered (user, 2026-12-07). Open with it: the tag-plate tilt question (D-51) and a metal camera mount for cooling (HAZ-006). The main schedule risk
-- **The SSD for the saving run** (M2-PC-4, D-42): its 125 GiB write test, then 3 minutes with both cameras and the fan
-- **With the user:** review the deck and send it to the lead; ask Basler support for the daA3840-45uc FpgaCore temperature limit; send the lead's two questions, RN-007's three questions and the mechanical team's brief (roadmap, open questions; D-32); order the D-39 items; decide whether to delete the replay copies on drive D (about 63 GiB)
+- **Demo pen** (D-27, D-32): arrived, but its tags are not attached; the CAD coordinates of tag corners and tip are due on Monday (user, 2026-12-11). Open with the mechanical team: the tag-plate tilt question (D-51) and a metal camera mount for cooling (HAZ-006). The main schedule risk
+- **Board plate** not available, so the printed board is not glued (user, 2026-12-11)
+- **With the user:** review the deck and send it to the lead; ask Basler support for the FpgaCore temperature limit; send the lead's two questions, RN-007's three questions and the mechanical brief (D-32); place the D-39 orders; decide whether to delete the replay copies in `D:\recordings` (59.1 GiB) and the logged M2 recordings in `D:\m2_tests` (60.5 GiB of `.raw`, D-56; drive D 70.2 GiB free)
 - **From the lead:** what to cut if time runs short (before M4); approval of the proposed targets (about 21 December, D-36); an answer on RN-007 and the demo date
 
 ## Recently done
 
-- 2026-12-07: progress, architecture and roadmap deck for the lead built and checked (29 slides, local only); D-53, the product-phase direction from the architecture assessment; competitor facts from vendor pages and FDA 510(k) summaries (log)
-- 2026-12-06: `app/markers/` steps 1–3: print sheet, tags in every frame, corner jitter (D-50; `0d4314e`, `7f91352`, `bec907d`); two camera A test recordings, marker results not recorded (log)
-- 2026-12-06: camera mount in front of the pen, 60–80 cm from the mount to the tip (D-51)
-- 2026-12-04: camera stops traced to heat, fan test passed; camera temperature in the capture report (`7514271`); HAZ-006 opened (log)
-- 2026-12-04: Replay done, M2-PC-7 met: replayed files identical (SHA-256) at both paces (D-49)
+- 2026-12-11: M2 closed by the user (D-61); code review, one fix in `capture` checked on the laptop (`bfd1e0f`); board layout and inkjet print at true size (D-62)
+- 2026-12-11: M2-PC-8 met on both cameras with the 20 mm sheet, 32 of 32 stills; camera B's earlier runs had used the 88 % print and are replaced (D-60); M2-PC-9 jitter measured (log)
+- 2026-12-10: M2-PC-4 met: 3,870 of 3,870 frames saved per camera to drive D, 81.2 s together, 0 errors (log)
+- 2026-12-10: lenses per camera decided (D-58; camera B F1.8 by the vendor's listing, 2026-12-11)
+- 2026-12-09: threshold windows up to 53 px find the blurred tags at 600 mm (D-57, `bb5c5b5`)
