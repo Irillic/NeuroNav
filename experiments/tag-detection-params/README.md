@@ -32,7 +32,7 @@ Run: `experiments\tag-detection-params\build\tag_params.exe <file.raw> [<file.ra
 
 ## Run 1: four 45-frame recordings, 2026-12-09
 
-Build `9cec62b-dirty` (`app/capture/README.md` changed, not code; this program itself not yet committed). Output: `D:\m2_tests\pc8_pc9\tag_params_2026-12-09_run1.txt`. Camera B, F1.6, focused at 700 mm, 20,148 µs, 0 dB; paper sheet pinned to a fabric partition, camera on an articulated arm (user).
+Build `9cec62b-dirty` (`app/capture/README.md` changed, not code; this program itself not yet committed). Output: `D:\m2_tests\pc8_pc9\tag_params_2026-12-09_run1.txt`. Camera B, focused at 700 mm, 20,148 µs, 0 dB; lens: a 16 mm IR-cut M12 lens (user, told on 2026-12-09 after the runs; about 15 mm by the tag sizes, `docs/log.md`), fixed aperture F1.8 (Basler 2000035184, an Evetar, by the vendor's listing, 2026-12-11; F1.6 was assumed at the time; D-58), not the 12 mm lens of D-28; paper sheet pinned to a fabric partition, camera on an articulated arm (user).
 
 | Recording | default | window 3-53 | window 3-103 | margin 0.30 | both |
 |---|---|---|---|---|---|
@@ -67,4 +67,13 @@ Reading: a window up to 53 px also removes the 5 ms / 12 dB misses, at 1.5 times
 
 For the M2 conditions (D-54: F1.6, focused at 700 mm, 600 and 800 mm, 20 ms / 0 dB and 5 ms / 12 dB), OpenCV's default threshold windows (up to 23 px) are the cause of the missed tags; windows up to 53 px find every tag in every frame of the six recordings made with the lens focused at 700 mm (1,080 frames, at about 570 to 800 mm), and no setting gave a wrong ID in 1,530 frames. Caveat: the setting is chosen on these recordings, so a new recording is the first independent check. Open for M3: detection time (33-67 ms per frame against 22.2 ms between frames at 45 fps) and which corner position is nearer the truth on blurred tags.
 
-Log: `docs/log.md` (to be written at the wrap-up of 2026-12-09).
+## Check on new recordings, 2026-12-09
+
+`markers` at `bb5c5b5` (windows up to 53 px) on recordings not used to choose the setting:
+
+- `2026-12-09_camB_600mm_1711` (made after the change; 600 mm by tape and tag size, sheet moved between stills, T-mount): all 1,260 frames passed (8 stills of 45 frames and 2 jitter runs of 450, both settings), 0 wrong IDs.
+- `2026-12-08_camB_600mm_1731` (made before the change, analysed after it): 20 ms / 0 dB stills 45 of 45 each; 5 ms / 12 dB stills 0, 11, 45 and 45 of 45, the two failing ones with tags of 275–292 px (sheet about 500–530 mm from the lens, nearer than D-54's 600 mm); jitter runs 450 and 343 of 450, the misses from frame 289 on while the picture drifted. 0 wrong IDs.
+
+The tag size for `2026-12-08_camB_600mm_1706` (Run 2, first row) is 229 px: about 650 mm against 245 px at a taped 600 mm and 186 px at 800 mm (Assumption: size inversely proportional to distance), nearer than the "about 670 mm" written above.
+
+Log: `docs/log.md`, 2026-12-09 "tag detection settings for blurred tags (D-57)".

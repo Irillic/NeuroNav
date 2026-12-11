@@ -58,7 +58,7 @@ All pass criteria PC-1 to PC-8 set by the user (PC-5 to PC-8 after the milestone
 | Firmware | `p=du1_imx334c/s=r/v=1.2.1/i=6515.14/h=61c0643`, version 1.2.1 | `p=du1_imx334c/s=r/v=2.5.0/i=9122.27/h=cdd2419`, version 2.5.0 (user, 2026-11-30). Newer than camera A's, which explains the different product version GUID in its settings file (4548942b… against 3fbec473…) and its extra features (`ExposureTimeSelector`, `BslContrastMode`, `BslDemosaicingMode`) |
 | Device GUID | 267601C9E048 | 267601CBAEE8 |
 | Transport layer | U3V (USB3 Vision) | U3V (USB3 Vision) |
-| Lens | Evetar M12B1216W, see "Lens" | Evetar M12B1216W, the same model (user, 2026-12-01) |
+| Lens | Evetar M12B1216W, see "Lens" | Evetar M12B1216W, the same model (user, 2026-12-01). Corrected 2026-12-10: camera B has a 16 mm IR-cut "Mega" M12 lens, fixed aperture F1.8 (Basler 2000035184, an Evetar, by the vendor's listing, 2026-12-11; D-58); which lens it had during M1 is not known |
 | USB connection | Windows: "USB Root Hub (USB 3.0)" on an AMD USB 3.10 xHCI controller, port 6 (PowerShell, 2026-11-28). Device Link Speed in pylon Viewer: 4,000,000,000 (user, 2026-11-28); USB 3, see "Camera A: first live picture" | to fill in |
 
 ### Lens (user, 2026-11-28)
